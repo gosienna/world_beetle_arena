@@ -32,20 +32,21 @@ const duelRules = {
   hold: {time: 3, wait: 1},
   // A dash covers about half a body length in the pressed direction. Wait is the time before the next one.
   dash: {distance: 1, time: .28, wait: .6},
-  // A lift lowers the head for `lower` seconds while the body lunges, then strikes for `strike` seconds. Only the strike can hit.
-  // A hit carries the rival for `carry` seconds, then drops it `toss` ahead over `fall` seconds. A miss leaves the beetle stuck.
-  // Pace and agility are the walking and turning speeds while carrying, as shares of the usual ones. Wait is the time after a drop or a miss before the next lift.
-  lift: {lower: .35, strike: .2, carry: 1.5, pace: .7, agility: .49, fall: .25, toss: .3, stuck: .8, wait: 1.5,
+  // A lift lowers the head for `lower` seconds while the body lunges, then snaps for `snap` seconds. From the snap on it can catch the rival at any moment.
+  // Both the attempt and the carrying last until the button is pressed again or stamina runs out. A carried rival drops `toss` ahead over `fall` seconds.
+  // Stopping without a catch leaves the beetle stuck.
+  // Pace and agility are the walking and turning speeds after the snap and while carrying, as shares of the usual ones. Wait is the time after a drop or a miss before the next lift.
+  lift: {lower: .35, snap: .2, pace: .7, agility: .49, fall: .25, toss: .3, stuck: .8, wait: 1.5,
     // Lunge distance, and head and jaw requests for each species while lowering and while carrying. Below -1 the head bends past its usual limit.
     pose: {unicorn: {lunge: .8, low: -1.35, open: 0, high: .6}, stag: {lunge: .45, low: -.5, open: 1.7, high: .45}},
     stance: {low: .09, high: .2}, neckPace: 2.6, tilt: -.12},
   // Speed of a sidestep, which keeps the beetle facing the same way.
   sidestep: .75,
-  // Stamina runs from 0 to 1. A dash and a lift cost a fixed amount. Storing strength costs up to `charge` as it builds. Holding ground and pushing against a rival that blocks
+  // Stamina runs from 0 to 1. A dash and starting a lift cost a fixed amount, and a lift costs `lifting` each second until it ends. Storing strength costs up to `charge` as it builds. Holding ground and pushing against a rival that blocks
   // the way cost stamina each second, and being pushed back costs it for each unit of distance.
   // At 0 a beetle is tired and can only walk until it is back at `rested`. Stamina returns each second after a short pause
   // without moves, faster while standing than while walking.
-  stamina: {dash: .2, lift: .5, charge: .3, hold: .15, push: .12, pushed: .15, rested: .3, pause: .5, stand: .25, walk: .12},
+  stamina: {dash: .2, lift: .25, lifting: .25, charge: .3, hold: .15, push: .12, pushed: .15, rested: .3, pause: .5, stand: .25, walk: .12},
   // Grip while standing, while storing strength, extra grip while walking into the opponent, extra at no and at full charge strength,
   // grip while defending, and grip during a lift attempt or after a miss. A full charge barely moves a defender.
   // A lifted beetle has none: its carrier moves it.
@@ -109,6 +110,17 @@ function catchPoint(fighter, rival) {
   return touches(1) && touches(-1) ? gripPoint(fighter) : null
 }
 
+// Whether one of the rival's plates is at the gap between the jaws, so closing them can catch it.
+function withinJaws(fighter, rival) {
+  if (fighter.species !== 'stag') return false
+  const grip = gripPoint(fighter), end = grip.clone().add(new THREE.Vector3(0, 0, 1e-4))
+  return rival.capsules.some(({a, b, radius}) => {
+    if (radius < .1) return false
+    const [p, q] = duelRig.closestPoints(grip, end, a, b)
+    return p.distanceTo(q) < radius + .1
+  })
+}
+
 class Duel {
   // Each species is 'stag' or 'unicorn'. The first fighter is the player.
   constructor(ground, species = ['unicorn', 'stag'], random = Math.random) {
@@ -134,8 +146,9 @@ class Duel {
       return {species, walker, capsules, leap: null, hop: 0, stamina: 1, tired: false, effort: 0, touch: 0, last: position.clone(), motion: new THREE.Vector3(),
         windup: 0, charge: 0, strength: 0, strafe: 0, spent: false, broken: 0, sway: 0, swungFrom: 0, tilt: 0, recovery: 0, drive: 0, defending: false,
         held: 0, holdWait: 0, holdSpent: false, dash: 0, dashWait: 0, dashDirection: new THREE.Vector3(), ownVelocity: new THREE.Vector3(),
-        // Time since the lift button was pressed, time left stuck after a miss, before the next lift, and carrying the rival.
-        attack: 0, stuck: 0, liftWait: 0, carry: 0,
+        // Time since the lift button was pressed, time left stuck after a miss and before the next lift, time spent carrying the rival,
+        // and whether the button was pressed again to drop it.
+        attack: 0, stuck: 0, liftWait: 0, carry: 0, letGo: false,
         // Whether the rival holds this beetle in the air, how it hangs there, and the time left and path of its fall.
         lifted: false, hang: null, falling: 0, fall: null, airTime: 0}
     })
@@ -152,7 +165,7 @@ class Duel {
 
   // Controls hold drive and turn from -1 to 1, a heading to walk toward, look requests,
   // whether the windup and defend buttons are down, on the step a dash starts its [right, forward] direction,
-  // and whether the lift button was pressed on this step. With `aim` the beetle keeps turning toward the heading,
+  // and whether the lift button was pressed on this step, which starts or stops a lift. With `aim` the beetle keeps turning toward the heading,
   // even while it stands or backs up, and `turn` is ignored. `strafe` sidesteps, from -1 for left to 1 for right.
   // The computer plays the second fighter unless a second player's controls are given.
   step(dt, playerControls, rivalControls) {
@@ -163,7 +176,7 @@ class Duel {
     const rest = {drive: 0, turn: 0, look: {lift: 0, turn: 0, jaw: 0}}
     const controls = this.winner !== null ? [rest, rest] : [playerControls, rivalControls || this.opponent.think(dt, this)]
     this.fighters.forEach((fighter, i) => this.move(fighter, controls[i], dt))
-    this.strike()
+    this.strike(dt)
     this.carry(dt)
     this.push(dt)
     this.tire(dt)
@@ -246,7 +259,10 @@ class Duel {
     }
     const wasDefending = fighter.defending
     const airborne = fighter.lifted || fighter.falling > 0
-    if (lift && !airborne && !fighter.defending && !fighter.charge && !fighter.dash && !fighter.attack && !fighter.carry && !fighter.liftWait) {
+    if (lift && fighter.carry) fighter.letGo = true
+    else if (lift && fighter.attack > duelRules.lift.lower) this.miss(fighter)
+    // A lift that would empty the stamina at once cannot start.
+    else if (lift && !airborne && !fighter.defending && !fighter.charge && !fighter.dash && !fighter.attack && !fighter.liftWait && fighter.stamina > duelRules.stamina.lift) {
       fighter.attack = 1e-6
       this.spend(fighter, duelRules.stamina.lift)
       if (fighter.windup) fighter.spent = true
@@ -256,7 +272,9 @@ class Duel {
     if (busy) {
       windup = dash = false
       strafe = 0
-      if (!fighter.carry) drive = turn = 0
+      // Once the first snap is over, a beetle can walk with its head down to bring the rival within reach.
+      const {lower, snap} = duelRules.lift
+      if (!fighter.carry && fighter.attack < lower + snap) drive = turn = 0
     }
     fighter.defending = Boolean(defend) && !busy && !fighter.holdSpent && !fighter.holdWait && fighter.held < duelRules.hold.time
     if (fighter.defending) fighter.held += dt
@@ -306,13 +324,17 @@ class Duel {
     const swinging = fighter.charge > 0 && this.swungFor(fighter) < duelRules.swing.forwardTime
     const landing = !fighter.charge && !fighter.broken && fighter.recovery > duelRules.recovery - .14
     walker.stance = duelRules.stance[fighter.defending ? 'defend' : fighter.windup || swinging || landing ? 'crouch' : 'fight']
-    const {pose, stance, lower, strike, neckPace} = duelRules.lift, posture = pose[fighter.species]
-    walker.agility = fighter.carry ? duelRules.lift.agility : 1
+    const {pose, stance, lower, snap, neckPace} = duelRules.lift, posture = pose[fighter.species]
+    walker.agility = fighter.carry || fighter.attack ? duelRules.lift.agility : 1
     walker.neckPace = fighter.attack || fighter.carry ? neckPace : 1
     if (fighter.attack) {
-      // The unicorn beetle scoops upward halfway through the strike. The stag beetle closes its jaws first and lifts once they hold.
-      const scooped = fighter.species === 'unicorn' && fighter.attack > lower + strike / 2
-      look = {lift: scooped ? posture.high : posture.low, turn: 0, jaw: fighter.attack < lower ? posture.open : -1}
+      // The unicorn beetle scoops upward halfway through the snap, then waits with its horn low. The stag beetle closes its jaws first and
+      // lifts once they hold. If they caught nothing it opens them, and closes them again when the rival comes between them.
+      const snapping = fighter.attack > lower && fighter.attack < lower + snap
+      const scooped = fighter.species === 'unicorn' && snapping && fighter.attack > lower + snap / 2
+      const rival = this.fighters.find(f => f !== fighter)
+      const closing = snapping || fighter.attack > lower && withinJaws(fighter, rival)
+      look = {lift: scooped ? posture.high : posture.low, turn: 0, jaw: closing ? -1 : posture.open}
       walker.stance = stance.low
     } else if (fighter.carry) {
       look = {lift: posture.high, turn: 0, jaw: walker.jaw}
@@ -322,7 +344,7 @@ class Duel {
     // Feet stay where they are planted while the body rocks back, and gather under it when it holds ground.
     walker.sway = fighter.defending ? 0 : Math.min(0, fighter.sway)
     if (fighter.windup) drive *= duelRules.windupPace
-    if (fighter.carry) drive *= duelRules.lift.pace
+    if (fighter.carry || fighter.attack) drive *= duelRules.lift.pace
     if (fighter.dash) drive = turn = 0
     if (fighter.dash || fighter.charge) strafe = 0
     if (fighter.windup) strafe *= duelRules.windupPace
@@ -355,8 +377,8 @@ class Duel {
     fighter.charge = Math.max(0, fighter.charge - dt)
     if (fighter.attack) {
       // Lunge while the head is low, so the horn or jaws reach under and around the rival.
-      const {lower, strike, pose} = duelRules.lift
-      const share = time => THREE.MathUtils.smoothstep(time, lower / 2, lower + strike / 2)
+      const {lower, snap, pose} = duelRules.lift
+      const share = time => THREE.MathUtils.smoothstep(time, lower / 2, lower + snap / 2)
       const covered = pose[fighter.species].lunge * (share(fighter.attack + dt) - share(fighter.attack))
       walker.p.addScaledVector(forward(walker), covered)
       fighter.ownVelocity.copy(forward(walker)).multiplyScalar(covered / dt)
@@ -364,9 +386,18 @@ class Duel {
     }
   }
 
-  // Decide whether striking horns or jaws have caught the rival. Holding ground always blocks them.
-  strike() {
-    const {lower, strike, stuck, wait, carry} = duelRules.lift
+  // End a lift that caught nothing.
+  miss(fighter) {
+    const {stuck, wait} = duelRules.lift
+    fighter.attack = 0
+    fighter.stuck = stuck
+    fighter.liftWait = stuck + wait
+  }
+
+  // Decide whether lowered horns or jaws have caught the rival. Holding ground always blocks them.
+  strike(dt) {
+    const {lower} = duelRules.lift
+    for (const fighter of this.fighters) if (fighter.attack) this.spend(fighter, duelRules.stamina.lifting * dt)
     const striking = this.fighters.filter(f => f.attack > lower)
     if (!striking.length) return
     for (const f of this.fighters) duelRig.placeCapsules(f.capsules, f.walker)
@@ -381,7 +412,9 @@ class Duel {
         const rival = this.fighters.find(f => f !== fighter)
         const {walker} = rival, away = turnAround(-fighter.walker.yaw)
         fighter.attack = 0
-        fighter.carry = carry
+        // Counts up until the rival is dropped.
+        fighter.carry = 1e-6
+        fighter.letGo = false
         rival.lifted = true
         rival.airTime = 0
         rival.windup = rival.charge = rival.dash = rival.attack = rival.stuck = rival.strafe = rival.sway = rival.tilt = 0
@@ -395,12 +428,9 @@ class Duel {
           pose: walker.q.clone().premultiply(away), yaw: walker.yaw - fighter.walker.yaw,
           feet: walker.legs.map(leg => leg.foot.clone().sub(walker.p).applyQuaternion(walker.q.clone().invert()))
         }
-      } else if (clash || fighter.attack >= lower + strike) {
-        fighter.attack = 0
-        fighter.stuck = stuck
-        fighter.liftWait = stuck + wait
-      }
+      } else if (clash) this.miss(fighter)
     })
+    for (const fighter of this.fighters) if (fighter.attack && fighter.tired) this.miss(fighter)
   }
 
   // Move a lifted beetle with its carrier, then let it fall back onto its feet.
@@ -428,8 +458,11 @@ class Duel {
           leg.foot.y = Math.max(leg.foot.y, this.ground(leg.foot.x, leg.foot.z))
           leg.heading = walker.yaw
         })
-        carrier.carry = Math.max(0, carrier.carry - dt)
-        if (carrier.carry) return
+        carrier.carry += dt
+        this.spend(carrier, duelRules.stamina.lifting * dt)
+        if (!carrier.letGo && !carrier.tired) return
+        carrier.carry = 0
+        carrier.letGo = false
         // Find the standing pose ahead, and fall toward it.
         const from = {p: walker.p.clone(), q: walker.q.clone(), feet: walker.legs.map(leg => leg.foot.clone())}
         fighter.lifted = false
@@ -654,6 +687,16 @@ class Opponent {
       const outward = Math.atan2(x - foe.p.x, z - foe.p.z)
       controls.drive = 1
       controls.heading = self.yaw + THREE.MathUtils.clamp(turnBetween(self.yaw, outward), -.25, .25)
+      // Spend everything if that reaches the edge. Otherwise put the player down while there is stamina left to fight on.
+      const reach = own.stamina / duelRules.stamina.lifting * self.topSpeed * duelRules.lift.pace
+      controls.lift = own.stamina < .3 && reach < duelRules.radius - duel.ringDistance(foe)
+      return controls
+    }
+    if (own.attack) {
+      // Follow the player with the head down, but give up when it gets away, holds ground, or stamina runs low.
+      const {lower, snap} = duelRules.lift
+      controls.drive = 1
+      controls.lift = own.attack > lower + snap && (distance > 2.6 || Math.abs(aim) > .6 || player.defending || own.stamina < .06)
       return controls
     }
     if (this.guards(dt, ...duel.fighters, distance)) {
@@ -684,8 +727,8 @@ class Opponent {
       return this.goBeside(controls, foe, self)
     }
     // Lift when close and lined up, more eagerly while the player stores strength, and never into a defender.
-    // It will spend its last stamina on this, because pushing evenly matched only tires both.
-    if (own.stamina > .15 && distance < 2.15 && Math.abs(aim) < .3 && !own.liftWait && !player.defending && this.random() < (player.windup ? 1.6 : .9) * dt) {
+    // It is most eager while fresh, because a long shove uses up the stamina it needs for carrying.
+    if (own.stamina > .3 && distance < 2.15 && Math.abs(aim) < .3 && !own.liftWait && !player.defending && this.random() < (own.stamina > .6 ? 4 : 1) * (player.windup ? 1.6 : .9) * dt) {
       this.goal = 0
       controls.lift = true
       return controls

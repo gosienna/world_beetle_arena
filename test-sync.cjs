@@ -6,7 +6,8 @@ const {packDuel, placeFighter, Playback, RemoteControls, playbackDelay} = requir
 const wire = data => JSON.parse(JSON.stringify(data))
 
 for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
-  // A guest who sends controls fights the host. The guest's copy must match the host's fight.
+  // A guest who sends controls fights the host. It starts a lift every 500 steps and stops it 180 steps later.
+  // Halfway through it stops walking, so the host can win a round. The guest's copy must match the host's fight.
   const duel = new Duel(ground, species), copy = new Duel(ground, species)
   duel.opponent.think = () => assert.fail('The computer must not play for a guest')
   const remote = new RemoteControls()
@@ -14,8 +15,8 @@ for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
   for (let i = 0; i < 14400; i++) {
     const [host, guest] = duel.fighters
     if (i % 2 === 0) remote.receive(wire({
-      order: ++order, round: 1, dashes: i % 700 === 0 ? ++dashes : dashes, drops: 0, dash: [1, 0], drive: 1, turn: 0,
-      heading: headingTo(guest.walker.p, host.walker.p), windup: guest.windup < .8, lifts: Math.floor(i / 500), defend: i % 1500 > 1300,
+      order: ++order, round: 1, dashes: i % 700 === 0 ? ++dashes : dashes, drops: 0, dash: [1, 0], drive: i < 7200 ? 1 : 0, turn: 0,
+      heading: headingTo(guest.walker.p, host.walker.p), windup: guest.windup < .8, lifts: Math.floor(i / 500) + Math.floor((i + 320) / 500), defend: i % 1500 > 1300,
       look: {lift: Math.sin(i / 50), turn: .5, jaw: 1}
     }), i)
     duel.step(1/120, {drive: 1, turn: 0, heading: headingTo(host.walker.p, guest.walker.p), look: {lift: -1, turn: 0, jaw: 0}, windup: host.windup < .5}, remote.next(guest, 1))

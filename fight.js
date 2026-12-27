@@ -472,7 +472,7 @@ function frame(now) {
   for (const id of ['charge', 'hold', 'dash']) element(id).hidden = Boolean(tired)
   element('lift').hidden = Boolean(tired) && !duel.fighters[me].carry && !duel.fighters[me].lifted
   const {attack, stuck, liftWait, carry, lifted} = duel.fighters[me]
-  element('lift').textContent = lifted ? 'Lifted, no grip' : carry > 0 ? 'Carrying your rival · ' + carry.toFixed(1) + ' s' : attack > 0 ? 'Lifting' : stuck > 0 ? 'Missed the lift' : liftWait > 0 ? 'Lift ready in ' + liftWait.toFixed(1) + ' s' : 'Lift ready'
+  element('lift').textContent = lifted ? 'Lifted, no grip' : carry > 0 ? 'Carrying your rival · lift again to drop' : attack > 0 ? 'Lifting · lift again to stop' : stuck > 0 ? 'Missed the lift' : liftWait > 0 ? 'Lift ready in ' + liftWait.toFixed(1) + ' s' : stamina <= duelRules.stamina.lift ? 'Not enough stamina to lift' : 'Lift ready'
   element('banner').textContent = waiting ? 'Waiting for the other player' : duel.winner === null ? '' : duel.winner === me ? 'You win the round' : 'Your rival wins the round'
   element('status').textContent = [practice && 'Practice · the rival stands still', slow && '0.22×', contactView.visible && 'Touching parts · ' + duel.contacts.length].filter(Boolean).join('　')
   renderer.render(scene, camera)

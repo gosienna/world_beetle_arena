@@ -144,31 +144,70 @@ for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
 }
 
 for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
-  // A lift catches a rival in reach, misses one out of reach and is blocked by holding ground.
-  const {lift} = duelRules
-  const attempt = ({gap, defend = false, drive = 0}) => {
+  // A lift catches a rival in reach at any moment once the head is down, and is blocked by holding ground.
+  // It lasts until the button is pressed again or stamina runs out.
+  const {lift, stamina} = duelRules
+  const attempt = ({gap, defend = false, drive = 0, rivalDrive = () => 0, stopAt = Infinity, full = 1}) => {
     const duel = new Duel(() => 0, species), [own, rival] = duel.fighters
     rival.walker.p.z = own.walker.p.z - gap
     rival.walker.legs.forEach(leg => leg.foot = rival.walker.goal(leg, 0))
-    duel.opponent.think = () => ({drive: 0, turn: 0, heading: Math.PI, look: still, defend})
-    const step = pressed => duel.step(1/120, {drive, turn: 0, heading: 0, look: still, lift: pressed})
-    for (let i = 0; i < 40; i++) step(false)
-    const ground = rival.walker.p.y, start = rival.walker.p.z
-    let carried = 0, highest = 0, stuck = 0
-    for (let i = 0; i < 480; i++) {
-      step(i === 0)
-      if (rival.lifted) carried += 1/120
+    let time = -1
+    duel.opponent.think = () => ({drive: rivalDrive(time), turn: 0, heading: Math.PI, look: still, defend})
+    const step = (pressed, drive) => duel.step(1/120, {drive, turn: 0, heading: 0, look: still, lift: pressed})
+    for (let i = 0; i < 40; i++) step(false, 0)
+    own.stamina = full
+    const ground = rival.walker.p.y
+    let carried = 0, caughtAt = null, ended = null, highest = 0, stuck = 0, left = null
+    for (let i = 0; i < 780; i++) {
+      time = i / 120
+      step(i === 0 || i === Math.round(stopAt * 120), drive)
+      if (rival.lifted) {
+        carried += 1/120
+        caughtAt ??= time
+      }
+      if (ended === null && i && !own.attack && !own.carry) {
+        ended = time
+        left = own.stamina
+      }
       if (own.stuck) stuck += 1/120
       highest = Math.max(highest, rival.walker.p.y - ground)
       assert(!rival.lifted || !duel.contacts.length)
     }
-    assert(!rival.lifted && !rival.falling && (defend || Math.abs(rival.walker.p.y - ground) < .03))
-    return {carried, highest, stuck, moved: start - rival.walker.p.z}
+    assert(!rival.lifted && !rival.falling && !own.letGo)
+    return {carried, caughtAt, ended, left, highest, stuck}
   }
-  const caught = attempt({gap: 2.1, drive: 1}), missed = attempt({gap: 3.2}), blocked = attempt({gap: 2.1, defend: true})
-  console.log(species[0], 'lift', JSON.stringify(caught, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v))
-  assert(Math.abs(caught.carried - lift.carry) < .02 && caught.highest > .3 && caught.moved > .9 && caught.stuck === 0)
-  for (const {carried, stuck} of [missed, blocked]) assert(carried === 0 && Math.abs(stuck - lift.stuck) < .02)
+  const print = (name, result) => console.log(species[0], name, JSON.stringify(result, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v))
+  const close = (value, wanted) => assert(Math.abs(value - wanted) < .03, `${value} is not near ${wanted}`)
+  // Seconds a lift lasts on full stamina.
+  const longest = (1 - stamina.lift) / stamina.lifting
+
+  // Carrying lasts until stamina is gone, or until a second press.
+  const emptied = attempt({gap: 2.1}), dropped = attempt({gap: 2.1, stopAt: 1.5})
+  print('carry until empty', emptied)
+  print('carry until pressed', dropped)
+  assert(emptied.highest > .3 && emptied.stuck === 0 && emptied.left === 0)
+  close(emptied.ended, longest)
+  assert(dropped.stuck === 0 && dropped.left > .3)
+  close(dropped.ended, 1.5)
+
+  // The attempt has no time limit: it still catches a rival that walks in late, and one it walks up to itself.
+  const waited = attempt({gap: 2.9, rivalDrive: time => time > 1 ? 1 : 0}), followed = attempt({gap: 3, drive: 1})
+  print('rival walks in late', waited)
+  print('walk up to the rival', followed)
+  assert(waited.caughtAt > 1 && followed.caughtAt > lift.lower + lift.snap)
+
+  // Without a catch it ends the same two ways, and leaves the beetle stuck.
+  const missed = attempt({gap: 3.6}), stopped = attempt({gap: 3.6, stopAt: 1}), blocked = attempt({gap: 2.1, defend: true, stopAt: 1})
+  for (const [result, end] of [[missed, longest], [stopped, 1], [blocked, 1]]) {
+    assert(result.carried === 0)
+    close(result.ended, end)
+    close(result.stuck, lift.stuck)
+  }
+  // A press while the head is still going down does nothing.
+  close(attempt({gap: 3.6, stopAt: lift.lower / 2}).ended, longest)
+  // Too little stamina to pay for a lift.
+  const refused = attempt({gap: 2.1, full: stamina.lift - .1, stopAt: Infinity})
+  assert(refused.carried === 0 && refused.stuck === 0)
 }
 
 {
@@ -213,6 +252,9 @@ for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
   run(8)
   run(1/120, {lift: true})
   near(fighter.stamina, 1 - stamina.lift)
+  run(1)
+  near(fighter.stamina, 1 - stamina.lift - stamina.lifting)
+  run(1/120, {lift: true})
   run(8)
   // Storing strength costs stamina as it builds.
   run(windupTime / 2, {windup: true})
@@ -260,9 +302,11 @@ const players = {
   charge: duel => ({drive: 1, heading: facing(duel), windup: duel.fighters[0].windup < .9}),
   // Dashes sideways whenever it can, and otherwise pushes.
   dash: duel => ({drive: 1, heading: facing(duel), dash: [duel.score[0] % 2 ? 1 : -1, 0]}),
-  // Lifts whenever it is close and facing the rival, and otherwise pushes.
+  // Lifts whenever it is close and facing the rival, and otherwise pushes. Stops when the rival gets away.
   lift: duel => {
     const [own, rival] = duel.fighters.map(f => f.walker)
+    const {attack, carry} = duel.fighters[0], distance = own.p.distanceTo(rival.p)
+    if (attack || carry) return {drive: 1, heading: facing(duel), lift: attack > 1 && distance > 2.6}
     return {drive: 1, heading: facing(duel), lift: own.p.distanceTo(rival.p) < 2.2 && Math.abs(Math.sin((facing(duel) - own.yaw) / 2)) < .1}
   },
   // Pushes while sidestepping one way, then the other.
@@ -282,7 +326,7 @@ for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) for (const [na
     for (let i = 0; i < 7200; i++) {
       duel.step(1/120, {turn: 0, heading: 0, look: still, ...play(duel)})
       duel.fighters.forEach((f, i) => {
-        if (f.carry > duelRules.lift.carry - 1/110) lifts[i]++
+        if (f.carry && f.carry < 1/110) lifts[i]++
         if (f.attack && f.attack < 1/110) tries[i]++
         if (f.tired) tired[i]++
       })
