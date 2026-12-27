@@ -1,0 +1,45 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+World Beetle Arena is a browser game in plain JavaScript: a stag beetle and a unicorn beetle try to push each other out of a ring on tree bark. Three.js r160 and PeerJS are bundled in `vendor/`. There is no package.json, build step or linter.
+
+## Commands
+
+Serve the game at http://127.0.0.1:8000 (opening `index.html` directly also works for solo play):
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Tests are plain Node scripts that use `node:assert`:
+
+```bash
+node test.cjs        # walking, legs and neck
+node test-sync.cjs   # online messages
+node test-duel.cjs   # contacts, moves and whole simulated fights, about 33 s
+```
+
+`test-duel.cjs` always runs its move checks. An argument limits the whole fights to one player style: `idle`, `push`, `charge`, `dash`, `lift`, `sidestep` or `mixed`, for example `node test-duel.cjs mixed`. An unknown name silently runs no fights. The fights are seeded and independent, so run the full suite faster in parallel:
+
+```bash
+printf '%s\n' idle push charge dash lift sidestep mixed | xargs -P 4 -I{} node test-duel.cjs {}
+```
+
+`fight.js`, `online.js` and the drawing code have no tests; check changes to them in the browser.
+
+## Architecture
+
+**Classic scripts that also load in Node.** `index.html` loads the files in dependency order, and they share globals. There are no ES modules. The files the tests need choose between globals and `require` with `typeof module === 'undefined'`, and end with a guarded `module.exports`. A new function used across files must be added to both sides. Tests set `global.THREE` before requiring anything.
+
+**Simulation is separate from drawing.** `bark.js` (ground height) and `neck.js` (head, thorax and jaw joints) feed `gait.js` (`Walker`: body pose and leg solving) and `contact.js` (capsules on the shell's joints; legs do not collide). `duel.js` builds on those: `Duel.step(dt, playerControls, rivalControls)` runs all rules, and without `rivalControls` the computer `Opponent` plays. Keep DOM and rendering code out of these files, because the tests run whole fights without a browser.
+
+**`fight.js` is the browser side.** It handles input, camera, on-screen status and models. It steps the duel at a fixed 1/120 s, then copies each walker's pose to the meshes. The first fighter always uses the other species from the second.
+
+**Online play is host-run.** The room creator's browser runs the duel, and the guest sends controls and draws snapshots about 50 ms late. `sync.js` packs and unpacks the messages and `online.js` manages the PeerJS connection. In `fight.js`, `mode` is `solo`, `host` or `guest`, and `me` is the local player's fighter index. New fighter state that the guest must see has to be added to the packed fields in `sync.js`.
+
+## Keep in step
+
+- The tuning numbers are in `duelRules` at the top of `duel.js`. `FIGHTING.md` documents them and every rule, so update it with them. `README.md` also describes the moves and some numbers.
+- Raise `syncVersion` in `sync.js` whenever messages or fight rules change, so mismatched pages refuse to connect.
+- Scripts in `index.html` have `?v=N` cache markers. Raise a file's number when you change it.
