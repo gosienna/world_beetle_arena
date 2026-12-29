@@ -19,7 +19,7 @@ const facing = duel => headingTo(duel.fighters[0].walker.p, duel.fighters[1].wal
 const {windupTime, chargeTime, swing, stance, radius: ringRadius} = duelRules
 // Just short of the limit, where the hold breaks.
 const full = windupTime * .97
-for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
+for (const species of [['unicorn', 'stag'], ['stag', 'unicorn'], ['golden', 'stag'], ['golden', 'unicorn'], ['stag', 'golden'], ['unicorn', 'golden']]) {
   const contest = ({drive = 1, held = 0, defend = false, rival = {}}) => {
     const duel = new Duel(() => 0, species)
     let rivalMove = {}
@@ -49,7 +49,7 @@ for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
     chargedWhileDefending: gain({defend: true, rival: {windup: true}}),
     defenderPushed: contest({held: full, rival: {defend: true}}).rivalPushed
   }
-  console.log(species[0], JSON.stringify(results, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v))
+  console.log(species.join('-'), JSON.stringify(results, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v))
   const clash = contest({held: full, rival: {defend: true}})
   console.log('overlap after charging a defender', clash.depth.toFixed(3), 'advance', clash.gain.toFixed(2))
   assert(results.standing < -.1 && Math.abs(results.pushing) < .1)
@@ -143,7 +143,7 @@ for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
   }
 }
 
-for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
+for (const species of [['unicorn', 'stag'], ['stag', 'unicorn'], ['golden', 'stag'], ['golden', 'unicorn'], ['stag', 'golden'], ['unicorn', 'golden']]) {
   // A lift catches a rival in reach at any moment once the head is down, and is blocked by holding ground.
   // It lasts until the button is pressed again or stamina runs out.
   const {lift, stamina} = duelRules
@@ -176,7 +176,7 @@ for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
     assert(!rival.lifted && !rival.falling && !own.letGo)
     return {carried, caughtAt, ended, left, highest, stuck}
   }
-  const print = (name, result) => console.log(species[0], name, JSON.stringify(result, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v))
+  const print = (name, result) => console.log(species.join('-'), name, JSON.stringify(result, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v))
   const close = (value, wanted) => assert(Math.abs(value - wanted) < .03, `${value} is not near ${wanted}`)
   // Seconds a lift lasts on full stamina.
   const longest = (1 - stamina.lift) / stamina.lifting
@@ -318,7 +318,7 @@ const players = {
     return {drive: 1, heading: facing(duel), defend, windup: own.windup < .9}
   }
 }
-for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) for (const [name, play] of Object.entries(players)) {
+for (const species of [['unicorn', 'stag'], ['stag', 'unicorn'], ['golden', 'stag'], ['golden', 'unicorn'], ['stag', 'golden'], ['unicorn', 'golden']]) for (const [name, play] of Object.entries(players)) {
   if (only && only !== name) continue
   const total = [0, 0], depths = [], lifts = [0, 0], tries = [0, 0], tired = [0, 0]
   for (let seed = 1; seed <= 6; seed++) {
@@ -344,7 +344,7 @@ for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) for (const [na
   }
   depths.sort((a, b) => a - b)
   const median = depths[depths.length >> 1]
-  console.log({you: species[0], name, score: total.join('-'), lifts: lifts.map((n, i) => n + '/' + tries[i]).join(' '), tiredShare: tired.map(n => (n / 43200).toFixed(2)).join(' '), overlap: median.toFixed(3), deep: depths[Math.floor(depths.length * .95)].toFixed(2), worst: depths.at(-1).toFixed(2)})
+  console.log({you: species[0], rival: species[1], name, score: total.join('-'), lifts: lifts.map((n, i) => n + '/' + tries[i]).join(' '), tiredShare: tired.map(n => (n / 43200).toFixed(2)).join(' '), overlap: median.toFixed(3), deep: depths[Math.floor(depths.length * .95)].toFixed(2), worst: depths.at(-1).toFixed(2)})
   assert(median < .06 && depths[Math.floor(depths.length * .95)] < .25)
   if (name === 'idle') assert(total[0] === 0 && total[1] > 6)
   if (name === 'mixed') assert(total[0] > 0)

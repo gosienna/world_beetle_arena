@@ -12,6 +12,7 @@ span{display:inline-block;background:#102317ba;padding:5px 12px;border:1px solid
 footer b{font-weight:inherit}#status{color:#ffefac;min-height:2em}
 a{color:#fff1ad;pointer-events:auto}
 #banner{position:absolute;top:28%;width:100%;text-align:center;font:italic 44px Georgia;pointer-events:none;text-shadow:0 2px 10px #142412;z-index:1}
+#rival{margin-top:6px}
 select{pointer-events:auto;background:#271f18b8;color:white;border:1px solid #ffffff88;border-radius:6px;padding:5px 7px;cursor:pointer;font:600 13px system-ui}
 #stamina{font-weight:600}#stamina.tired{color:#ff9d7a}
 #view,#practice{margin-top:10px}#practice[hidden]{display:none}
@@ -22,10 +23,10 @@ button{cursor:pointer}input{width:5.5em;text-transform:uppercase}input::placehol
 header small{letter-spacing:.13em;text-transform:uppercase}
 header,aside{filter:drop-shadow(0 1px 4px #32201499)}
 </style>
-<header><small><label for="beetle">Your beetle</label> <select id="beetle"><option value="unicorn" selected>Unicorn beetle</option><option value="stag">Stag beetle</option></select></small><h1>Beetle fight</h1>Push your rival out of the ring
+<header><small><label for="beetle">Your beetle</label> <select id="beetle"><option value="unicorn" selected>Unicorn beetle</option><option value="stag">Stag beetle</option><option value="golden">Golden beetle</option></select><br><label for="rival">Rival</label> <select id="rival"><option value="unicorn">Unicorn beetle</option><option value="stag" selected>Stag beetle</option><option value="golden">Golden beetle</option></select></small><h1>Beetle fight</h1>Push your rival out of the ring
 <br><button id="view">View: from the side</button><br><button id="practice">Practice moves</button>
 <div id="room"><div id="room-text" role="status"></div><div id="room-choices"><button id="create">Play a friend online</button> <form id="join"><input id="code" aria-label="Room code" placeholder="Room code" maxlength="7" autocomplete="off" spellcheck="false"> <button>Join</button></form></div><button id="copy" hidden>Copy link</button> <button id="leave" hidden>Leave</button></div></header>
 <aside><small>YOU · RIVAL</small><h1 id="score">0 · 0</h1><div id="stamina"></div><div id="charge"></div><div id="hold"></div><div id="dash"></div><div id="lift"></div></aside>
 <div id="banner"></div>
 <footer><div id="status"></div><span><b id="side-keys">D　Toward the rival　 ·　 A　Back away　 ·　 W S　Sidestep</b><b id="fixed-keys" hidden>W A S D　Move</b>　 ·　 Left mouse　Hold, then release to charge　 ·　 Right mouse　Hold ground　 ·　 Press wheel or E　Lift, again to stop　 ·　 Space　Dash with W A S D　 ·　 ↑ ↓　Head lift / lower　 ·　 ← →　Head turn　 ·　 <b id="jaw-keys" hidden>Q C　Jaws open / close　 ·　 </b>Scroll　Zoom　 ·　 F　Contact shapes　 ·　 V　View<b id="solo-keys">　 ·　 T　Slow　 ·　 P　Practice</b><b id="restart-key">　 ·　 R　Restart</b></span></footer>
-<script src="vendor/three.webgpu.min.js"></script><script src="bark.js"></script><script src="neck.js?v=2"></script><script src="gait.js?v=22"></script><script src="contact.js?v=2"></script><script src="duel.js?v=21"></script><script src="sync.js?v=7"></script><script src="vendor/peerjs.min.js"></script><script src="online.js?v=1"></script><script src="assets/stag-model.js?v=2"></script><script src="stag.js?v=6"></script><script src="assets/unicorn-model.js"></script><script src="unicorn.js?v=3"></script><script src="fight.js?v=22"></script>
+<script src="vendor/three.webgpu.min.js"></script><script src="bark.js"></script><script src="neck.js?v=4"></script><script src="gait.js?v=23"></script><script src="contact.js?v=3"></script><script src="duel.js?v=23"></script><script src="sync.js?v=8"></script><script src="vendor/peerjs.min.js"></script><script src="online.js?v=1"></script><script src="assets/stag-model.js?v=2"></script><script src="stag.js?v=7"></script><script src="assets/unicorn-model.js"></script><script src="assets/golden-model.js?v=4"></script><script src="unicorn.js?v=4"></script><script src="fight.js?v=27"></script>

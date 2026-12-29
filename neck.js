@@ -10,6 +10,11 @@ const neckLimits = {
 }
 const neckSpeed = 7
 
+const smoothRamp = (value, from, to) => {
+  const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
+  return t * t * (3 - 2 * t)
+}
+
 // Shell coordinates are right, height, backward. Each seam lists [height, position, half width] from belly to back.
 // The shell bends only inside a seam, so the hard plates on either side keep their shape.
 const necks = {
@@ -23,6 +28,18 @@ const necks = {
     // The antennae fold back beside the neck.
     antenna: (x, y, z) => z < -.565 && x > .165 && y < -.07,
     probes: [[0,-.2,-.7],[.1,-.19,-.68],[-.1,-.19,-.68]]
+  },
+  golden: {
+    thoraxPivot: [0, .06, -.19],
+    headPivot: [0, 0, -.52],
+    thoraxSeam: () => [[-.22,-.24,.03],[-.05,-.235,.025],[.07,-.2,.014],[.2,-.175,.01],[.32,-.15,.01]],
+    headSeam: () => [[-.15,-.47,.025],[-.03,-.49,.02],[.06,-.505,.015],[.15,-.52,.01]],
+    overhang: () => false,
+    antenna: () => false,
+    // Root of the right antenna. The left one mirrors it. The antennae are part of this shell, between the eyes and the mouthparts.
+    feelerHinge: [.16, -.025, -.7],
+    feeler: (x, y, z) => smoothRamp(x, .15, .2) * smoothRamp(y, -.055, -.04) * smoothRamp(-z, .645, .665),
+    probes: [[0,-.16,-.74],[.1,-.18,-.8],[-.1,-.18,-.8]]
   },
   stag: {
     thoraxPivot: [0, .06, .02],
@@ -43,12 +60,8 @@ const necks = {
     jawHinge: [.19, .15, -.61],
     // The jaw base runs obliquely from beside the mouth out to the eye. The mouthparts stay on the head.
     jaw: (x, y, z) => {
-      const ramp = (value, from, to) => {
-        const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
-        return t * t * (3 - 2 * t)
-      }
       if (z < -.78) return 1
-      return ramp(-.678 + .357 * x - z, -.03, .03) * ramp(x, .05, .08) * ramp(y, .06, .09)
+      return smoothRamp(-.678 + .357 * x - z, -.03, .03) * smoothRamp(x, .05, .08) * smoothRamp(y, .06, .09)
     },
     probes: [[.237,-.006,-1.5],[-.237,-.006,-1.5],[0,-.1,-.65]]
   }
@@ -64,7 +77,7 @@ function seamAt(points, y) {
   return points[points.length-1]
 }
 
-// Share of a shell point carried by the mesothorax, prothorax, head and the jaw on its side.
+// Share of a shell point carried by the mesothorax, prothorax, head and the jaw or antenna on its side.
 function neckWeights(neck, x, y, z) {
   const ahead = points => {
     const [, middle, half] = seamAt(points, y)
@@ -74,8 +87,9 @@ function neckWeights(neck, x, y, z) {
   const front = ahead(neck.thoraxSeam(Math.abs(x)))
   const head = neck.overhang(y, z) ? 0 : neck.antenna(Math.abs(x), y, z) ? 1 : ahead(neck.headSeam(Math.abs(x)))
   const carried = Math.min(front, head)
-  const jaw = neck.jaw ? carried * neck.jaw(Math.abs(x), y, z) : 0
-  return [1 - front, front - carried, carried - jaw, jaw]
+  const outer = neck.jaw || neck.feeler
+  const share = outer ? carried * outer(Math.abs(x), y, z) : 0
+  return [1 - front, front - carried, carried - share, share]
 }
 
 // Turn a -1 to 1 request into joint angles. Positive pitch lifts, positive yaw turns left and a positive jaw opens.
@@ -106,7 +120,7 @@ function createNeckShell(THREE, geometry, material, neck) {
   const indices = new Uint16Array(position.count * 4)
   for (let i = 0; i < position.count; i++) {
     weights.set(neckWeights(neck, position.getX(i), position.getY(i), position.getZ(i)), i * 4)
-    indices.set([0, 1, 2, neck.jaw ? (position.getX(i) < 0 ? 3 : 4) : 0], i * 4)
+    indices.set([0, 1, 2, neck.jaw || neck.feeler ? (position.getX(i) < 0 ? 3 : 4) : 0], i * 4)
   }
   geometry.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4))
   geometry.setAttribute('skinIndex', new THREE.BufferAttribute(indices, 4))
@@ -123,19 +137,20 @@ function createNeckShell(THREE, geometry, material, neck) {
   shell.add(mesothorax)
   mesothorax.add(prothorax)
   prothorax.add(head)
-  const jaws = (neck.jaw ? [-1, 1] : []).map(side => {
+  const pair = (name, hinge) => (hinge ? [-1, 1] : []).map(side => {
     const bone = new THREE.Bone()
-    bone.name = side < 0 ? 'Jaw.L' : 'Jaw.R'
-    const [x, y, z] = neck.jawHinge
+    bone.name = name + (side < 0 ? '.L' : '.R')
+    const [x, y, z] = hinge
     bone.position.set(side * x, y, z).sub(new THREE.Vector3(...neck.headPivot))
     head.add(bone)
     return bone
   })
+  const jaws = pair('Jaw', neck.jawHinge), feelers = pair('Antenna', neck.feelerHinge)
   shell.updateMatrixWorld(true)
-  shell.bind(new THREE.Skeleton([mesothorax, prothorax, head, ...jaws]))
+  shell.bind(new THREE.Skeleton([mesothorax, prothorax, head, ...jaws, ...feelers]))
   // The resting bounds do not cover a lifted head.
   shell.frustumCulled = false
-  shell.userData.neck = {prothorax, head, jaws}
+  shell.userData.neck = {prothorax, head, jaws, feelers}
   return shell
 }
 

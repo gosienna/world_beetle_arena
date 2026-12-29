@@ -38,7 +38,7 @@ const duelRules = {
   // Pace and agility are the walking and turning speeds after the snap and while carrying, as shares of the usual ones. Wait is the time after a drop or a miss before the next lift.
   lift: {lower: .35, snap: .2, pace: .7, agility: .49, fall: .25, toss: .3, stuck: .8, wait: 1.5,
     // Lunge distance, and head and jaw requests for each species while lowering and while carrying. Below -1 the head bends past its usual limit.
-    pose: {unicorn: {lunge: .8, low: -1.35, open: 0, high: .6}, stag: {lunge: .45, low: -.5, open: 1.7, high: .45}},
+    pose: {unicorn: {lunge: .8, low: -1.35, open: 0, high: .6}, golden: {lunge: .95, low: -1.35, open: 0, high: .6}, stag: {lunge: .45, low: -.5, open: 1.7, high: .45}},
     stance: {low: .09, high: .2}, neckPace: 2.6, tilt: -.12},
   // Speed of a sidestep, which keeps the beetle facing the same way.
   sidestep: .75,
@@ -78,20 +78,26 @@ function skid(leg, walker) {
 
 const turnAround = yaw => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), yaw)
 
-// The front of the horn, where it forks, or the middle of the gap between the jaws. Lifted beetles hang from this point.
-const hornFront = ({capsules}) => capsules.find(c => c.carrier === 'head' && c.shape === 6).b
+// The unicorn beetle scoops with its horn and the golden beetle with the front edge of its head. These are their capsules in contactShapes.
+const scoops = {unicorn: 6, golden: 4}
+const canScoop = fighter => fighter.species in scoops
+// The front of the horn, where it forks, or of the head. Lifted beetles hang from this point, or from the middle of the gap between the jaws.
+const hornFront = ({species, capsules}) => capsules.find(c => c.shape === scoops[species]).b
 function gripPoint(fighter) {
-  if (fighter.species === 'unicorn') return hornFront(fighter).clone()
+  if (canScoop(fighter)) return hornFront(fighter).clone()
   const [right, left] = fighter.capsules.filter(c => c.shape === 6)
   return right.b.clone().lerp(left.b, .5)
 }
+
+// Jaws can hold plates and the golden beetle's head, which is too slim to count as a plate. Horns and jaws are slimmer still.
+const holdable = ({radius}) => radius >= .09
 
 // Return the grip point when a strike has caught the rival, or null.
 function catchPoint(fighter, rival) {
   const plates = rival.capsules.filter(c => c.radius >= .1)
   const flat = point => point.clone().setY(0)
-  if (fighter.species === 'unicorn') {
-    // The front of the horn must be inside a plate's outline seen from above, and below the plate's underside there.
+  if (canScoop(fighter)) {
+    // The front of the horn or head must be inside a plate's outline seen from above, and below the plate's underside there.
     const horn = hornFront(fighter)
     const under = plates.some(({a, b, radius}) => {
       const [, p] = duelRig.closestPoints(flat(horn), flat(horn).add(new THREE.Vector3(0, 0, 1e-4)), flat(a), flat(b))
@@ -102,27 +108,27 @@ function catchPoint(fighter, rival) {
     })
     return under ? gripPoint(fighter) : null
   }
-  // Both jaws must touch the rival's plates in the same moment. Each jaw closes from its own side.
-  const touches = side => fighter.capsules.some(jaw => jaw.carrier === 'jaw' && jaw.side === side && plates.some(plate => {
+  // Both jaws must touch the rival's plates or head in the same moment. Each jaw closes from its own side.
+  const held = rival.capsules.filter(holdable)
+  const touches = side => fighter.capsules.some(jaw => jaw.carrier === 'jaw' && jaw.side === side && held.some(plate => {
     const [p, q] = duelRig.closestPoints(jaw.a, jaw.b, plate.a, plate.b)
     return p.distanceTo(q) < jaw.radius + plate.radius + .02
   }))
   return touches(1) && touches(-1) ? gripPoint(fighter) : null
 }
 
-// Whether one of the rival's plates is at the gap between the jaws, so closing them can catch it.
+// Whether a part of the rival that jaws can hold is at the gap between the jaws, so closing them can catch it.
 function withinJaws(fighter, rival) {
   if (fighter.species !== 'stag') return false
   const grip = gripPoint(fighter), end = grip.clone().add(new THREE.Vector3(0, 0, 1e-4))
-  return rival.capsules.some(({a, b, radius}) => {
-    if (radius < .1) return false
+  return rival.capsules.filter(holdable).some(({a, b, radius}) => {
     const [p, q] = duelRig.closestPoints(grip, end, a, b)
     return p.distanceTo(q) < radius + .1
   })
 }
 
 class Duel {
-  // Each species is 'stag' or 'unicorn'. The first fighter is the player.
+  // Each species is 'stag', 'unicorn' or 'golden'. The first fighter is the player.
   constructor(ground, species = ['unicorn', 'stag'], random = Math.random) {
     this.ground = ground
     this.species = species
@@ -328,10 +334,10 @@ class Duel {
     walker.agility = fighter.carry || fighter.attack ? duelRules.lift.agility : 1
     walker.neckPace = fighter.attack || fighter.carry ? neckPace : 1
     if (fighter.attack) {
-      // The unicorn beetle scoops upward halfway through the snap, then waits with its horn low. The stag beetle closes its jaws first and
+      // The unicorn and golden beetles scoop upward halfway through the snap, then wait with the head low. The stag beetle closes its jaws first and
       // lifts once they hold. If they caught nothing it opens them, and closes them again when the rival comes between them.
       const snapping = fighter.attack > lower && fighter.attack < lower + snap
-      const scooped = fighter.species === 'unicorn' && snapping && fighter.attack > lower + snap / 2
+      const scooped = canScoop(fighter) && snapping && fighter.attack > lower + snap / 2
       const rival = this.fighters.find(f => f !== fighter)
       const closing = snapping || fighter.attack > lower && withinJaws(fighter, rival)
       look = {lift: scooped ? posture.high : posture.low, turn: 0, jaw: closing ? -1 : posture.open}
@@ -578,8 +584,8 @@ class Duel {
     for (const f of this.fighters) duelRig.placeCapsules(f.capsules, f.walker)
     const airborne = this.fighters.some(f => f.lifted || f.falling)
     if (!airborne && first.walker.p.distanceTo(second.walker.p) < 3.6) {
-      // A scooping unicorn beetle slides its horn under the rival and its head between the rival's jaws. Only the plates stop it.
-      const scooping = this.fighters.some(f => f.attack && f.species === 'unicorn')
+      // A scooping beetle slides its horn or head under the rival and between the rival's jaws. Only the plates stop it.
+      const scooping = this.fighters.some(f => f.attack && canScoop(f))
       const [one, two] = this.fighters.map(f => scooping ? f.capsules.filter(c => c.radius >= .1) : f.capsules)
       this.contacts = duelRig.findContacts(one, two, apart)
     }

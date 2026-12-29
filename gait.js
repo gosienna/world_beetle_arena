@@ -52,9 +52,9 @@ const unicornMarkers = {
 }
 
 // Markers are in Blender space. Mirror X, then convert Z-up to Y-up.
-function legReference(side, row, unicorn) {
+function legReference(side, row, wide) {
  const name = ['Front','Middle','Rear'][row+1]
- const markers = (unicorn ? unicornMarkers : stagMarkers)[name]
+ const markers = (wide ? unicornMarkers : stagMarkers)[name]
  const point = ([x,y,z]) => new V(-side*x,z,-y)
  const base = point(markers.Base)
  const bend = point(markers.Knee)
@@ -141,9 +141,10 @@ function solveLeg(leg, orientation, origin, ground) {
 class Walker{
  constructor(yaw=0, surface=ground, species="stag", position=new V()){
   this.ground=surface
-  this.unicorn = species === "unicorn"
+  // The golden beetle walks on the legs of the unicorn beetle.
+  this.wide = species !== "stag"
   // The restored abdomen extends .245 units below the body origin.
-  this.height = this.unicorn ? .265 : .26
+  this.height = this.wide ? .265 : .26
   // Strides are 30% longer at half the original step rate, so top speed is .65 of the original.
   this.topSpeed = 1.38 * .65
   this.p=position.clone();this.yaw=yaw;this.speed=this.spin=0
@@ -170,7 +171,7 @@ class Walker{
   this.legs=[]
   for(const side of [-1,1])for(const row of [-1,0,1]){
    const leg={side,row,group:(row===0)^(side===1)}
-   leg.reference = legReference(side,row,this.unicorn)
+   leg.reference = legReference(side,row,this.wide)
    leg.heading = yaw
    leg.mount = leg.reference.hip.clone()
    leg.foot=this.goal(leg,0);this.legs.push(leg)
@@ -208,7 +209,7 @@ class Walker{
   // Reserve reach for the body to move over the planted tripod.
   const hip = l.mount.clone().applyQuaternion(this.q).add(this.p)
   const moving = Math.abs(this.speed) + Math.abs(this.spin) > .01
-  const reserve = this.unicorn ? (moving ? .15 : .001) : (moving ? .25 : .09)
+  const reserve = this.wide ? (moving ? .15 : .001) : (moving ? .25 : .09)
   const reach = l.reference.upperLength + l.reference.lowerLength - reserve
   // The long stance also needs reach for where the hip will be when this foot lifts again.
   const later = hip.clone().addScaledVector(new V(-Math.sin(this.yaw),0,-Math.cos(this.yaw)),2*lead*this.speed).addScaledVector(this.drift,2*lead)
@@ -285,7 +286,7 @@ class Walker{
     this.walking=true;this.phase=0
     // Shorten the swing on tight turns to stay within leg reach.
     const turnFraction = Math.abs(this.spin) / Walker.turnRate
-    const swingDuration = this.unicorn ? .288 - .034 * turnFraction : .284 - .076 * turnFraction
+    const swingDuration = this.wide ? .288 - .034 * turnFraction : .284 - .076 * turnFraction
     // Quicken the first step while accelerating, or the planted feet trail too far.
     const pushed = this.drift.lengthSq() > 0
     const travel = pushed ? this.drift.clone().add(new V(-Math.sin(this.yaw)*this.speed,0,-Math.cos(this.yaw)*this.speed)).length() : Math.abs(this.speed)
@@ -293,7 +294,7 @@ class Walker{
     const pace = current + 3 * Math.max(0, Math.abs(drive) - current)
     this.duration = swingDuration / (1 + .759 * pace + .62 * Math.abs(this.spin))
     for(const l of this.legs)if(l.group===this.group){
-     const lead = this.duration*(this.unicorn ? 1.43 : 1.6)
+     const lead = this.duration*(this.wide ? 1.43 : 1.6)
      l.from = l.foot.clone()
      l.to = this.goal(l,lead)
      l.startHeading = l.heading
@@ -314,7 +315,7 @@ class Walker{
    for(const l of this.legs)if(l.group===this.group){
     // Turn claws only during the swing so planted feet stay anchored.
     l.heading = THREE.MathUtils.lerp(l.startHeading,l.endHeading,u)
-    const bow = l.side * (this.unicorn ? .16224 : .2028) * 4*u*(1-u)
+    const bow = l.side * (this.wide ? .16224 : .2028) * 4*u*(1-u)
     const place = share => {
      l.foot.lerpVectors(l.from,l.to,u)
      l.foot.x += share * bow * Math.cos(l.heading)

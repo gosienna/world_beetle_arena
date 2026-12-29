@@ -1,4 +1,5 @@
-function createBeetleShell(THREE, model, name, neck) {
+// `finish` overrides the material settings. With `metallic` the blue channel of the roughness texture sets where the shell is metal.
+function createBeetleShell(THREE, model, name, neck, {metallic = false, ...finish} = {}) {
   const decode = (text, Type) => new Type(Uint8Array.from(atob(text), byte => byte.charCodeAt(0)).buffer)
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(decode(model.position, Float32Array), 3))
@@ -22,8 +23,10 @@ function createBeetleShell(THREE, model, name, neck) {
     metalness: .08,
     clearcoat: .2,
     clearcoatRoughness: .32,
-    side: THREE.DoubleSide
+    side: THREE.DoubleSide,
+    ...finish
   })
+  if (metallic) material.metalnessMap = material.roughnessMap
   const shell = createNeckShell(THREE, geometry, material, neck)
   shell.name = name
   shell.castShadow = shell.receiveShadow = true
