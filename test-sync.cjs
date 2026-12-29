@@ -5,7 +5,7 @@ const {Duel, headingTo} = require('./duel.js')
 const {packDuel, placeFighter, Playback, RemoteControls, playbackDelay} = require('./sync.js')
 const wire = data => JSON.parse(JSON.stringify(data))
 
-for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
+for (const species of [['unicorn', 'stag'], ['stag', 'unicorn'], ['golden', 'stag'], ['golden', 'unicorn'], ['stag', 'golden'], ['unicorn', 'golden']]) {
   // A guest who sends controls fights the host. It starts a lift every 500 steps and stops it 180 steps later.
   // Halfway through it stops walking, so the host can win a round. The guest's copy must match the host's fight.
   const duel = new Duel(ground, species), copy = new Duel(ground, species)
@@ -34,7 +34,7 @@ for (const species of [['unicorn', 'stag'], ['stag', 'unicorn']]) {
       })
     })
   }
-  console.log({species: species[0], score: duel.score.join('-'), worst: worst.toFixed(4), largest, liftedSnapshots})
+  console.log({species: species.join('-'), score: duel.score.join('-'), worst: worst.toFixed(4), largest, liftedSnapshots})
   assert(liftedSnapshots > 0)
   assert(duel.score[0] + duel.score[1] > 0)
   assert(worst < .01 && largest < 4000)

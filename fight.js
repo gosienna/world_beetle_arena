@@ -41,15 +41,50 @@ sun.position.copy(sun.target.position).add(new THREE.Vector3(9, 5, -3))
   scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({color: 0xfff1ad, transparent: true, opacity: .75, side: THREE.DoubleSide})))
 }
 
-// Both species share the leg model. Each side of the fight always uses one of each.
+// Metal shows little but reflections, so the golden beetle needs surroundings: a bright sky, a low sun, dark trees and bark below.
+function createSurroundings() {
+  const surroundings = new THREE.Scene()
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    vertexShader: 'varying vec3 way; void main() { way = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 way;
+      void main() {
+        vec3 d = normalize(way);
+        float around = atan(d.z, d.x);
+        float trees = .16 + .1 * sin(around * 5.) + .06 * sin(around * 13. + 1.);
+        vec3 color = mix(vec3(1.15, 1.15, .95), vec3(.5, .56, .62), smoothstep(.15, .95, d.y));
+        color = mix(vec3(.1, .12, .05), color, smoothstep(trees - .05, trees + .05, d.y));
+        color = mix(vec3(.16, .1, .06), color, smoothstep(-.08, .02, d.y));
+        color += vec3(14., 10.5, 6.5) * smoothstep(.95, .99, dot(d, normalize(vec3(9., 5., -3.))));
+        gl_FragColor = vec4(color, 1.);
+      }`
+  }))
+  surroundings.add(sky)
+  const generator = new THREE.PMREMGenerator(renderer)
+  const {texture} = generator.fromScene(surroundings, .02)
+  generator.dispose()
+  sky.geometry.dispose()
+  sky.material.dispose()
+  return texture
+}
+
+// All species share the leg model. The two fighters are always of different species, so one model of each is enough.
 const models = {}
-for (const species of ['stag', 'unicorn']) {
-  const stag = createStag(THREE)
-  const shell = species === 'stag' ? stag.shell : createBeetleShell(THREE, unicornModel, 'Unicorn beetle', necks.unicorn)
-  const body = species === 'stag' ? stag.body : shell
-  scene.add(body)
-  for (const part of stag.limbs) scene.add(part.thigh, part.shin, part.toes, part.foot)
-  models[species] = {body, shell, limbs: stag.limbs, feelers: species === 'stag' ? stag.feelers : []}
+for (const [species, limbStyle, createShell] of [
+  ['stag', {}],
+  ['unicorn', {shelled: false}, () => createBeetleShell(THREE, unicornModel, 'Unicorn beetle', necks.unicorn)],
+  ['golden', {shelled: false, legColor: 0x6b3413, markingColor: 0x9a5a1e}, () => createBeetleShell(THREE, goldenModel, 'Golden beetle', necks.golden, {
+    metallic: true, metalness: 1, roughness: 1, color: 0xffdca0, clearcoat: .4, clearcoatRoughness: .12, envMap: createSurroundings()
+  })]
+]) {
+  const stag = createStag(THREE, limbStyle)
+  const shell = createShell ? createShell() : stag.shell
+  const body = createShell ? shell : stag.body
+  const group = new THREE.Group()
+  group.add(body)
+  for (const part of stag.limbs) group.add(part.thigh, part.shin, part.toes, part.foot)
+  scene.add(group)
+  models[species] = {group, body, shell, limbs: stag.limbs, feelers: createShell ? shell.userData.neck.feelers : stag.feelers}
 }
 
 // The contact view draws every capsule, and a dot where two of them touch.
@@ -139,7 +174,7 @@ function drawCues() {
 }
 
 const element = id => document.getElementById(id)
-const beetleChoice = element('beetle')
+const beetleChoice = element('beetle'), rivalChoice = element('rival')
 const keys = new Set()
 // `mode` is 'solo' against the computer, 'host' for the player who opened the room and 'guest' for the one who joined.
 // `me` is the fighter this player controls.
@@ -150,10 +185,10 @@ let duel, charging = false, holding = false, dashing = false, lifting = false, s
 let practice = false
 // Closer or farther than the camera would stand by itself, set with the mouse wheel.
 let zoom = 1, time = 0, round
-const other = species => species === 'unicorn' ? 'stag' : 'unicorn'
-function restart(first = beetleChoice.value) {
-  duel = new Duel(Bark.ground, [first, other(first)])
-  element('jaw-keys').hidden = duel.species[me] === 'unicorn'
+function restart(species = [beetleChoice.value, rivalChoice.value]) {
+  duel = new Duel(Bark.ground, species)
+  for (const [species, {group}] of Object.entries(models)) group.visible = duel.species.includes(species)
+  element('jaw-keys').hidden = duel.species[me] !== 'stag'
   buildContactView()
   noticeRound()
 }
@@ -184,7 +219,14 @@ element('practice').onclick = e => {
   e.target.blur()
   setPractice(!practice)
 }
-beetleChoice.onchange = () => { restart(); beetleChoice.blur() }
+// The two beetles must differ. Picking the one the other menu has swaps them.
+let chosen = [beetleChoice.value, rivalChoice.value]
+for (const [choice, otherChoice, i] of [[beetleChoice, rivalChoice, 0], [rivalChoice, beetleChoice, 1]]) choice.onchange = () => {
+  if (choice.value === otherChoice.value) otherChoice.value = chosen[i]
+  chosen = [beetleChoice.value, rivalChoice.value]
+  choice.blur()
+  restart()
+}
 restart()
 
 function play(newMode) {
@@ -197,7 +239,7 @@ function play(newMode) {
   remote.lastArrival = playback.lastArrival = performance.now()
   sent = {order: 0, dashes: 0, lifts: 0, drops: 0, dash: [0, 1]}
   // The room creator picks the beetles.
-  beetleChoice.disabled = mode === 'guest'
+  beetleChoice.disabled = rivalChoice.disabled = mode === 'guest'
   element('solo-keys').hidden = element('practice').hidden = mode !== 'solo'
   element('restart-key').hidden = mode === 'guest'
   setPractice(false)
@@ -383,8 +425,9 @@ function followFight(now) {
   if (!pair) return
   const [from, to, share] = pair
   if (from.round !== rounds) {
-    if (from.species[0] !== duel.species[0]) restart(from.species[0])
-    beetleChoice.value = duel.species[me]
+    if (from.species.join() !== duel.species.join()) restart(from.species)
+    chosen = [duel.species[me], duel.species[1 - me]]
+    ;[beetleChoice.value, rivalChoice.value] = chosen
     rounds = from.round
     view.settled = false
   }
@@ -452,7 +495,12 @@ function frame(now) {
     body.position.copy(walker.p)
     body.quaternion.copy(walker.q)
     poseNeck(shell, walker.neckAngles)
-    feelers.forEach((feeler, j) => feeler.rotation.y = .15 * Math.sin(time * 4 + j * 2))
+    // The golden beetle's short antennae sway wider, and also up and down.
+    const golden = duel.species[i] === 'golden'
+    feelers.forEach((feeler, j) => {
+      feeler.rotation.y = (golden ? .28 : .15) * Math.sin(time * 4 + j * 2)
+      if (golden) feeler.rotation.x = .2 * Math.sin(time * 2.7 + j * 1.6)
+    })
     walker.legs.forEach((leg, j) => poseStagLeg(limbs[j], leg))
   })
   if (contactView.visible) drawContacts()

@@ -1,5 +1,6 @@
 // Model coordinates are right, forward, height. Convert to the game's Y-up frame.
-function createStag(THREE) {
+// Every beetle uses these legs. Only the stag beetle needs the shell.
+function createStag(THREE, {shelled = true, legColor = 0x241e23, markingColor = 0x833b1b} = {}) {
   const point = (x, y, z) => new THREE.Vector3(x, z, -y)
   function group(name, parent) {
     const object = new THREE.Group()
@@ -30,8 +31,8 @@ function createStag(THREE) {
     }
     return material
   }
-  const cuticle = lacquer('Obsidian', 0x241e23, .32)
-  const amber = lacquer('Amber femur', 0x833b1b, .33)
+  const cuticle = lacquer('Obsidian', legColor, .32)
+  const amber = lacquer('Amber femur', markingColor, .33)
   function add(parent, name, geometry, material) {
     const mesh = new THREE.Mesh(geometry, material)
     mesh.name = name
@@ -90,7 +91,7 @@ function createStag(THREE) {
     }
     return surface(parent, name, material, rings)
   }
-  if (typeof document !== 'undefined') {
+  if (shelled && typeof document !== 'undefined') {
     shell = createBeetleShell(THREE, stagModel, 'Stag beetle', necks.stag)
     body.add(shell)
   }

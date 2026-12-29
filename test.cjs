@@ -1,6 +1,6 @@
 global.THREE=require('./vendor/three.min.js')
 const {Walker,ground:bark}=require('./gait.js'),assert=require('node:assert')
-for (const species of ['stag', 'unicorn']) {
+for (const species of ['stag', 'unicorn', 'golden']) {
   const walker = new Walker(0, () => 0, species)
   const standingHeight = walker.p.y
   const swayByTripod = [0, 0]
@@ -22,7 +22,7 @@ for (const species of ['stag', 'unicorn']) {
   for (let i = 0; i < 240; i++) walker.tick(1/120, 0, 0)
   assert(Math.abs(walker.p.y - standingHeight) < 1e-9)
 }
-for(const species of ["stag","unicorn"]) for(const [habitat,ground] of Object.entries({bark})){
+for(const species of ["stag","unicorn","golden"]) for(const [habitat,ground] of Object.entries({bark})){
   for(const heading of [0,Math.PI/2,-Math.PI/2,Math.PI,2*Math.PI+.1]){
     const w=new Walker(0,ground,species)
     for(let i=0;i<480;i++)w.walkToward(1/120,heading)
@@ -56,7 +56,7 @@ for(const species of ["stag","unicorn"]) for(const [habitat,ground] of Object.en
 
 // Hold and swing the head at its limits while walking.
 const {necks,neckLimits,neckPoint,neckWeights} = require('./neck.js')
-for (const species of ['stag', 'unicorn']) {
+for (const species of ['stag', 'unicorn', 'golden']) {
   const degrees = angle => angle * 180 / Math.PI
   const still = new Walker(0, () => 0, species)
   const rest = still.legs.map(l => l.hip.clone())
@@ -106,3 +106,6 @@ assert.equal(neckWeights(necks.stag, .3, .2, -1.2)[3], 1)
 assert.equal(neckWeights(necks.stag, .24, 0, -1.48)[3], 1)
 assert.deepEqual(neckWeights(necks.stag, .02, .1, -.7), [0, 0, 1, 0])
 assert.equal(neckWeights(necks.unicorn, .05, .3, -.95)[3], 0)
+// The golden beetle's antennae move on their own. Its eyes, mouthparts and the front of its head stay on the head.
+assert.equal(neckWeights(necks.golden, .3, .03, -.85)[3], 1)
+for (const point of [[.22, 0, -.6], [.14, -.12, -.78], [0, -.09, -.745]]) assert.deepEqual(neckWeights(necks.golden, ...point), [0, 0, 1, 0])

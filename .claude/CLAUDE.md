@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-World Beetle Arena is a browser game in plain JavaScript: a stag beetle and a unicorn beetle try to push each other out of a ring on tree bark. Three.js r160 and PeerJS are bundled in `vendor/`. There is no package.json, build step or linter.
+World Beetle Arena is a browser game in plain JavaScript: two beetles (stag, unicorn or golden) try to push each other out of a ring on tree bark. Three.js r160 and PeerJS are bundled in `vendor/`. There is no package.json, build step or linter.
 
 ## Commands
 
@@ -17,7 +17,7 @@ Tests are plain Node scripts that use `node:assert`:
 ```bash
 node test.cjs        # walking, legs and neck
 node test-sync.cjs   # online messages
-node test-duel.cjs   # contacts, moves and whole simulated fights, about 33 s
+node test-duel.cjs   # contacts, moves and whole simulated fights, about 80 s
 ```
 
 `test-duel.cjs` always runs its move checks. An argument limits the whole fights to one player style: `idle`, `push`, `charge`, `dash`, `lift`, `sidestep` or `mixed`, for example `node test-duel.cjs mixed`. An unknown name silently runs no fights. The fights are seeded and independent, so run the full suite faster in parallel:
@@ -34,7 +34,7 @@ printf '%s\n' idle push charge dash lift sidestep mixed | xargs -P 4 -I{} node t
 
 **Simulation is separate from drawing.** `bark.js` (ground height) and `neck.js` (head, thorax and jaw joints) feed `gait.js` (`Walker`: body pose and leg solving) and `contact.js` (capsules on the shell's joints; legs do not collide). `duel.js` builds on those: `Duel.step(dt, playerControls, rivalControls)` runs all rules, and without `rivalControls` the computer `Opponent` plays. Keep DOM and rendering code out of these files, because the tests run whole fights without a browser.
 
-**`fight.js` is the browser side.** It handles input, camera, on-screen status and models. It steps the duel at a fixed 1/120 s, then copies each walker's pose to the meshes. The first fighter always uses the other species from the second.
+**`fight.js` is the browser side.** It handles input, camera, on-screen status and models. It steps the duel at a fixed 1/120 s, then copies each walker's pose to the meshes. The two fighters are always of different species because there is one model of each; the two menus swap when they would match.
 
 **Online play is host-run.** The room creator's browser runs the duel, and the guest sends controls and draws snapshots about 50 ms late. `sync.js` packs and unpacks the messages and `online.js` manages the PeerJS connection. In `fight.js`, `mode` is `solo`, `host` or `guest`, and `me` is the local player's fighter index. New fighter state that the guest must see has to be added to the packed fields in `sync.js`.
 

@@ -1,6 +1,6 @@
 # Beetle fight: how it works
 
-This describes the fight in index.html as of 27 December 2026. The numbers come from `duelRules` at the top of duel.js. If you change them there, update this file too.
+This describes the fight in index.html as of 29 December 2026. The numbers come from `duelRules` at the top of duel.js. If you change them there, update this file too.
 
 Distances are in scene units. A beetle is about 2 units long. Grip has no unit: only the ratio between the two beetles matters.
 
@@ -13,9 +13,9 @@ Distances are in scene units. A beetle is about 2 units long. Grip has no unit: 
 
 ## Goal
 
-- Two beetles, a unicorn beetle and a stag beetle, fight on tree bark inside a ring of radius 3.4. They start 3.8 apart.
+- Two beetles of different species (unicorn, stag or golden) fight on tree bark inside a ring of radius 3.4. They start 3.8 apart.
 - A beetle whose body center leaves the ring loses the round, and the other scores a point. Rocking back to store strength does not count as leaving. The next round starts 2.5 seconds later.
-- You pick your species. The rival gets the other one. The rival is the computer, a friend online, or a beetle that stands still (practice).
+- You pick both species, and they always differ: picking the one the other menu has swaps the two. The rival is the computer, a friend online, or a beetle that stands still (practice).
 
 ## Controls
 
@@ -99,7 +99,8 @@ One press starts a lift and a second press stops it. There is no time limit: it 
 1. **Lower:** the head drops for 0.35 seconds while the body lunges. This is the warning for the rival. A second press does nothing yet.
 2. **Reach:** from then on the lift can catch at any moment. For the first 0.2 seconds the beetle finishes its lunge and snaps. After that you can walk at 70% speed and turn at 49% speed with the head down.
    - Unicorn beetle: the front of its horn must be under one of the rival's body plates.
-   - Stag beetle: both jaws must touch the rival's body plates at the same moment. The jaws open again after a miss and close by themselves when the rival comes between them.
+   - Golden beetle: it has no horn, so the front edge of its head must be under a plate instead. Its lunge is longer, 0.95 units against 0.8 for the unicorn beetle, to make up for the shorter reach.
+   - Stag beetle: both jaws must touch the rival's body plates, or the golden beetle's head, at the same moment. The jaws open again after a miss and close by themselves when the rival comes between them.
 3. **Carry:** a caught rival hangs in the air and cannot act. You walk and turn at the same reduced speeds.
 4. **Drop:** when you press again or run out of stamina, the rival falls 0.3 units ahead and lands on its feet.
 
