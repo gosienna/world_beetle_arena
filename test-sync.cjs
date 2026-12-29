@@ -1,4 +1,4 @@
-global.THREE = require('./vendor/three.min.js')
+global.THREE = require('./vendor/three.webgpu.min.js')
 const assert = require('node:assert')
 const {ground} = require('./bark.js')
 const {Duel, headingTo} = require('./duel.js')

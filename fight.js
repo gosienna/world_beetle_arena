@@ -1,10 +1,11 @@
 // Draws the beetle fight and reads the player's keys. The rules live in duel.js.
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(47, innerWidth / innerHeight, .025, 70)
-const renderer = new THREE.WebGLRenderer({antialias: true})
+// Draws with WebGPU, or with WebGL 2 where the browser has no WebGPU.
+const renderer = new THREE.WebGPURenderer({antialias: true})
 document.body.append(renderer.domElement)
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65))
 renderer.shadowMap.enabled = true
-renderer.shadowMap.type = THREE.PCFSoftShadowMap
+renderer.shadowMap.type = THREE.PCFShadowMap
 onresize = () => {
   renderer.setSize(innerWidth, innerHeight)
   camera.aspect = innerWidth / innerHeight
@@ -12,7 +13,8 @@ onresize = () => {
 }
 onresize()
 scene.background = new THREE.Color(0xb8c48e)
-scene.fog = new THREE.FogExp2(0xa9ad87, .066)
+// Fog and transparency blend in linear light, which favors the lighter color.
+scene.fog = new THREE.FogExp2(0xa9ad87, .053)
 scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x836551, 1.32))
 const sun = new THREE.DirectionalLight(0xffdeb1, 3.3)
 sun.castShadow = true
@@ -38,7 +40,7 @@ sun.position.copy(sun.target.position).add(new THREE.Vector3(9, 5, -3))
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
   geometry.setIndex(indices)
-  scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({color: 0xfff1ad, transparent: true, opacity: .75, side: THREE.DoubleSide})))
+  scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({color: 0xfff1ad, transparent: true, opacity: .62, side: THREE.DoubleSide})))
 }
 
 // Both species share the leg model. Each side of the fight always uses one of each.
@@ -68,7 +70,7 @@ function buildContactView() {
   contactView.clear()
   contactView.add(...dots)
   capsuleMeshes = duel.fighters.map((fighter, i) => {
-    const material = new THREE.MeshBasicMaterial({color: viewColors[i], wireframe: true, transparent: true, opacity: .35})
+    const material = new THREE.MeshBasicMaterial({color: viewColors[i], wireframe: true, transparent: true, opacity: .2})
     return fighter.capsules.map(({rest, radius}) => {
       const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, rest[0].distanceTo(rest[1]), 4, 10), material)
       contactView.add(mesh)
@@ -97,15 +99,15 @@ const cues = [0, 1].map(() => {
     bar.add(mesh)
     return mesh
   }
-  strip(0x102317, .75, 3).scale.set(.86, .11, 1)
+  strip(0x102317, .92, 3).scale.set(.86, .11, 1)
   const fill = strip(0xffb52e, 1, 4)
   // Stamina has its own bar, which always shows.
   const energy = new THREE.Group()
-  const back = strip(0x102317, .75, 3), left = strip(0x7be05a, 1, 4)
+  const back = strip(0x102317, .92, 3), left = strip(0x7be05a, 1, 4)
   back.scale.set(.86, .09, 1)
   energy.add(back, left)
   scene.add(energy)
-  const guard = new THREE.Mesh(new THREE.TorusGeometry(1.15, .022, 8, 64), new THREE.MeshBasicMaterial({color: 0x7fe9ff, transparent: true, opacity: .85}))
+  const guard = new THREE.Mesh(new THREE.TorusGeometry(1.15, .022, 8, 64), new THREE.MeshBasicMaterial({color: 0x7fe9ff, transparent: true, opacity: .77}))
   scene.add(bar, guard)
   return {bar, fill, guard, energy, left}
 })
@@ -478,5 +480,9 @@ function frame(now) {
   renderer.render(scene, camera)
   requestAnimationFrame(frame)
 }
-requestAnimationFrame(frame)
+// The renderer has to find a graphics device before it can draw.
+renderer.init().then(() => requestAnimationFrame(frame), error => {
+  console.error(error)
+  element('banner').textContent = 'This browser cannot draw the fight'
+})
 joinFromLink()

@@ -12,21 +12,17 @@ function createStag(THREE) {
   const feelers = []
   const limbs = []
   function lacquer(name, color, roughness, metalness = .18) {
-    const material = new THREE.MeshPhysicalMaterial({
+    const material = new THREE.MeshPhysicalNodeMaterial({
       name, color, roughness, metalness, clearcoat: .32, clearcoatRoughness: .24
     })
     if (name !== 'Jet') {
-      material.onBeforeCompile = shader => {
-        shader.vertexShader = 'varying vec3 shellPosition;\n' + shader.vertexShader
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\n shellPosition = position;')
-        shader.fragmentShader = 'varying vec3 shellPosition;\n' + shader.fragmentShader
-          .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-            vec3 cell = fract(floor(shellPosition * 195.0) * vec3(.1031,.1030,.0973));
-            cell += dot(cell,cell.yzx+33.33);
-            float grain = fract((cell.x+cell.y)*cell.z);
-            roughnessFactor += (grain-.5)*.135;
-            diffuseColor.rgb *= .89 + .22*grain;`)
-      }
+      // Fine grain fixed to the shell varies its color and roughness.
+      const {positionGeometry, materialColor, materialRoughness, vec3, dot, fract, floor} = THREE.TSL
+      const seed = fract(floor(positionGeometry.mul(195)).mul(vec3(.1031, .1030, .0973)))
+      const cell = seed.add(dot(seed, seed.yzx.add(33.33)))
+      const grain = fract(cell.x.add(cell.y).mul(cell.z))
+      material.colorNode = materialColor.mul(grain.mul(.22).add(.89))
+      material.roughnessNode = materialRoughness.add(grain.sub(.5).mul(.135))
     }
     return material
   }

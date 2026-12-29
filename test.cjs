@@ -1,4 +1,4 @@
-global.THREE=require('./vendor/three.min.js')
+global.THREE=require('./vendor/three.webgpu.min.js')
 const {Walker,ground:bark}=require('./gait.js'),assert=require('node:assert')
 for (const species of ['stag', 'unicorn']) {
   const walker = new Walker(0, () => 0, species)
