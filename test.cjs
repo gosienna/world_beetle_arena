@@ -1,6 +1,8 @@
 global.THREE=require('./vendor/three.webgpu.min.js')
 const {Walker,ground:bark}=require('./gait.js'),assert=require('node:assert')
-for (const species of ['stag', 'unicorn', 'golden']) {
+const {necks,neckLimits,neckPoint,neckWeights,outerPart} = require('./neck.js')
+const allSpecies = Object.keys(necks)
+for (const species of allSpecies) {
   const walker = new Walker(0, () => 0, species)
   const standingHeight = walker.p.y
   const swayByTripod = [0, 0]
@@ -22,7 +24,7 @@ for (const species of ['stag', 'unicorn', 'golden']) {
   for (let i = 0; i < 240; i++) walker.tick(1/120, 0, 0)
   assert(Math.abs(walker.p.y - standingHeight) < 1e-9)
 }
-for(const species of ["stag","unicorn","golden"]) for(const [habitat,ground] of Object.entries({bark})){
+for(const species of allSpecies) for(const [habitat,ground] of Object.entries({bark})){
   for(const heading of [0,Math.PI/2,-Math.PI/2,Math.PI,2*Math.PI+.1]){
     const w=new Walker(0,ground,species)
     for(let i=0;i<480;i++)w.walkToward(1/120,heading)
@@ -55,8 +57,7 @@ for(const species of ["stag","unicorn","golden"]) for(const [habitat,ground] of 
 }
 
 // Hold and swing the head at its limits while walking.
-const {necks,neckLimits,neckPoint,neckWeights} = require('./neck.js')
-for (const species of ['stag', 'unicorn', 'golden']) {
+for (const species of allSpecies) {
   const degrees = angle => angle * 180 / Math.PI
   const still = new Walker(0, () => 0, species)
   const rest = still.legs.map(l => l.hip.clone())
@@ -101,7 +102,7 @@ for (const species of ['stag', 'unicorn', 'golden']) {
     assert.equal(slips, 0)
   }
 }
-// Only the stag's jaws leave the head, and the mouthparts between them stay on it.
+// Of the stag beetle only the jaws leave the head, and the mouthparts between them stay on it.
 assert.equal(neckWeights(necks.stag, .3, .2, -1.2)[3], 1)
 assert.equal(neckWeights(necks.stag, .24, 0, -1.48)[3], 1)
 assert.deepEqual(neckWeights(necks.stag, .02, .1, -.7), [0, 0, 1, 0])
@@ -109,3 +110,17 @@ assert.equal(neckWeights(necks.unicorn, .05, .3, -.95)[3], 0)
 // The golden beetle's antennae move on their own. Its eyes, mouthparts and the front of its head stay on the head.
 assert.equal(neckWeights(necks.golden, .3, .03, -.85)[3], 1)
 for (const point of [[.22, 0, -.6], [.14, -.12, -.78], [0, -.09, -.745]]) assert.deepEqual(neckWeights(necks.golden, ...point), [0, 0, 1, 0])
+// The antennae of the other species do too, and are told apart from the jaws beside them.
+for (const [species, antenna, ...onHead] of [
+  ['unicorn', [.22, -.12, -.6], [.14, -.03, -.6], [.05, .3, -.95]],
+  ['christmas', [.36, -.02, -.97], [.2, .05, -.77], [0, -.05, -.92]],
+  ['hercules', [.2, -.12, -.56], [0, -.04, -.8], [.02, -.1, -.47]],
+  ['cyclommatus', [.45, .12, -.66], [.2, .04, -.5], [0, -.03, -.62]]
+]) {
+  assert.deepEqual(outerPart(necks[species], ...antenna), {share: 1, part: 'feeler'})
+  assert.equal(neckWeights(necks[species], ...antenna)[3], 1)
+  for (const point of onHead) assert.deepEqual(neckWeights(necks[species], ...point), [0, 0, 1, 0])
+}
+assert.deepEqual(outerPart(necks.cyclommatus, .24, .15, -.87), {share: 1, part: 'jaw'})
+// The horn of the pronotum hangs over the head without following it.
+assert.deepEqual(neckWeights(necks.hercules, 0, .8, -1.2), [0, 1, 0, 0])

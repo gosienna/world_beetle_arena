@@ -43,7 +43,7 @@ sun.position.copy(sun.target.position).add(new THREE.Vector3(9, 5, -3))
   scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({color: 0xfff1ad, transparent: true, opacity: .62, side: THREE.DoubleSide})))
 }
 
-// Metal shows little but reflections, so the golden beetle needs surroundings: a bright sky, a low sun, dark trees and bark below.
+// Metal and polish show little but reflections, so the golden and Christmas beetles need surroundings: a bright sky, a low sun, dark trees and bark below.
 function createSurroundings() {
   const surroundings = new THREE.Scene()
   const {positionGeometry, normalize, atan, sin, mix, smoothstep, dot, vec3} = THREE.TSL
@@ -72,7 +72,12 @@ for (const [species, limbStyle, createShell] of [
   ['unicorn', {shelled: false}, () => createBeetleShell(THREE, unicornModel, 'Unicorn beetle', necks.unicorn)],
   ['golden', {shelled: false, legColor: 0x6b3413, markingColor: 0x9a5a1e}, () => createBeetleShell(THREE, goldenModel, 'Golden beetle', necks.golden, {
     metallic: true, metalness: 1, roughness: 1, color: 0xffdca0, clearcoat: .4, clearcoatRoughness: .12
-  })]
+  })],
+  ['christmas', {shelled: false, legColor: 0x4a2414, markingColor: 0x8f4a1a}, () => createBeetleShell(THREE, christmasModel, 'Christmas beetle', necks.christmas, {
+    roughness: .8, metalness: .2, clearcoat: .4, clearcoatRoughness: .16, envMapIntensity: .55
+  })],
+  ['hercules', {shelled: false, legColor: 0x17161a, markingColor: 0x17161a}, () => createBeetleShell(THREE, herculesModel, 'Hercules beetle', necks.hercules)],
+  ['cyclommatus', {shelled: false, legColor: 0x3d2512, markingColor: 0x94642a}, () => createBeetleShell(THREE, cyclommatusModel, 'Cyclommatus beetle', necks.cyclommatus)]
 ]) {
   const stag = createStag(THREE, limbStyle)
   const shell = createShell ? createShell() : stag.shell
@@ -185,7 +190,7 @@ let zoom = 1, time = 0, round
 function restart(species = [beetleChoice.value, rivalChoice.value]) {
   duel = new Duel(Bark.ground, species)
   for (const [species, {group}] of Object.entries(models)) group.visible = duel.species.includes(species)
-  element('jaw-keys').hidden = duel.species[me] !== 'stag'
+  element('jaw-keys').hidden = !necks[duel.species[me]].jaw
   buildContactView()
   noticeRound()
 }
@@ -492,12 +497,7 @@ function frame(now) {
     body.position.copy(walker.p)
     body.quaternion.copy(walker.q)
     poseNeck(shell, walker.neckAngles)
-    // The golden beetle's short antennae sway wider, and also up and down.
-    const golden = duel.species[i] === 'golden'
-    feelers.forEach((feeler, j) => {
-      feeler.rotation.y = (golden ? .28 : .15) * Math.sin(time * 4 + j * 2)
-      if (golden) feeler.rotation.x = .2 * Math.sin(time * 2.7 + j * 1.6)
-    })
+    poseFeelers(feelers, walker.neck, time)
     walker.legs.forEach((leg, j) => poseStagLeg(limbs[j], leg))
   })
   if (contactView.visible) drawContacts()
@@ -525,7 +525,7 @@ function frame(now) {
 }
 // The renderer has to find a graphics device before it can draw.
 renderer.init().then(() => {
-  models.golden.shell.material.envMap = createSurroundings()
+  models.golden.shell.material.envMap = models.christmas.shell.material.envMap = createSurroundings()
   requestAnimationFrame(frame)
 }).catch(error => {
   console.error(error)

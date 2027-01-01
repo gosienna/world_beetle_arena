@@ -51,13 +51,25 @@ const unicornMarkers = {
   },
 }
 
+// How each species stands. `wide` uses the legs of the unicorn beetle instead of the stag beetle's.
+// `shift` moves a pair of legs outward, up and back to where they meet the shell. Up moves only the hip and knee, as the feet stay on the ground.
+const stances = {
+  stag: {wide: false},
+  unicorn: {wide: true},
+  golden: {wide: true},
+  christmas: {wide: true, shift: {Front: [.05,.08,-.2], Middle: [.07,.07,-.25], Rear: [.07,.05,-.12]}},
+  hercules: {wide: true, shift: {Front: [0,.08,.09], Middle: [.05,.01,.09], Rear: [.05,.02,.08]}},
+  cyclommatus: {wide: false, shift: {Front: [-.1,.04,-.14], Middle: [-.1,.01,-.16], Rear: [-.12,-.01,.02]}}
+}
+
 // Markers are in Blender space. Mirror X, then convert Z-up to Y-up.
-function legReference(side, row, wide) {
+function legReference(side, row, {wide, shift}) {
  const name = ['Front','Middle','Rear'][row+1]
  const markers = (wide ? unicornMarkers : stagMarkers)[name]
- const point = ([x,y,z]) => new V(-side*x,z,-y)
- const base = point(markers.Base)
- const bend = point(markers.Knee)
+ const [outward, raised, back] = shift?.[name] || [0,0,0]
+ const point = ([x,y,z], lift=0) => new V(side*(outward-x),z+lift,back-y)
+ const base = point(markers.Base, raised)
+ const bend = point(markers.Knee, raised)
  const ankle = point(markers.Ankle)
  const rest = point(markers.Rest)
  const toe = ankle.clone().sub(rest)
@@ -141,8 +153,8 @@ function solveLeg(leg, orientation, origin, ground) {
 class Walker{
  constructor(yaw=0, surface=ground, species="stag", position=new V()){
   this.ground=surface
-  // The golden beetle walks on the legs of the unicorn beetle.
-  this.wide = species !== "stag"
+  const stance = stances[species]
+  this.wide = stance.wide
   // The restored abdomen extends .245 units below the body origin.
   this.height = this.wide ? .265 : .26
   // Strides are 30% longer at half the original step rate, so top speed is .65 of the original.
@@ -171,7 +183,7 @@ class Walker{
   this.legs=[]
   for(const side of [-1,1])for(const row of [-1,0,1]){
    const leg={side,row,group:(row===0)^(side===1)}
-   leg.reference = legReference(side,row,this.wide)
+   leg.reference = legReference(side,row,stance)
    leg.heading = yaw
    leg.mount = leg.reference.hip.clone()
    leg.foot=this.goal(leg,0);this.legs.push(leg)
