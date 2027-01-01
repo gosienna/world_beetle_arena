@@ -133,7 +133,7 @@ function drawContacts() {
   })
 }
 
-// A bar over each beetle fills while it stores strength and drains as the charge runs. A ring marks a defender.
+// A bar over each beetle fills while it stores strength and drains as the charge runs. While it carries its rival, the bar is blue and shows its grip power. A ring marks a defender.
 const cues = [0, 1].map(() => {
   const bar = new THREE.Group()
   const strip = (color, opacity, order) => {
@@ -156,9 +156,9 @@ const cues = [0, 1].map(() => {
 })
 function drawCues() {
   duel.fighters.forEach((fighter, i) => {
-    const {bar, fill, guard, energy, left} = cues[i], {walker, windup, charge, strength, broken} = fighter
+    const {bar, fill, guard, energy, left} = cues[i], {walker, windup, charge, strength, broken, carry, gripPower} = fighter
     const full = THREE.MathUtils.lerp(...duelRules.chargeTime, strength)
-    const level = charge > 0 ? strength * charge / full : broken > 0 ? 1 : windup
+    const level = carry > 0 ? gripPower : charge > 0 ? strength * charge / full : broken > 0 ? 1 : windup
     // A broken charge blinks out.
     bar.visible = level > 0 && (!broken || broken > duelRules.breakRecovery - .5 && Math.floor(broken * 12) % 2 === 0)
     bar.position.copy(walker.p).y += .85
@@ -166,7 +166,7 @@ function drawCues() {
     bar.scale.setScalar(.65)
     fill.scale.set(Math.max(.001, .8 * level), .06, 1)
     fill.position.x = -.4 + .4 * level
-    fill.material.color.setHex(charge > 0 || broken > 0 || windup > .85 ? 0xff5a2e : 0xffb52e)
+    fill.material.color.setHex(carry > 0 ? 0x5fb4ff : charge > 0 || broken > 0 || windup > .85 ? 0xff5a2e : 0xffb52e)
     const {stamina, tired} = fighter
     energy.position.copy(walker.p).y += .76
     energy.quaternion.copy(camera.quaternion)
@@ -576,7 +576,8 @@ function frame(now) {
   for (const id of ['charge', 'hold', 'dash']) element(id).hidden = Boolean(tired)
   element('lift').hidden = Boolean(tired) && !duel.fighters[me].carry && !duel.fighters[me].lifted
   const {attack, stuck, liftWait, carry, lifted} = duel.fighters[me]
-  element('lift').textContent = lifted ? 'Lifted, no grip' : carry > 0 ? 'Carrying your rival · lift again to drop' : attack > 0 ? 'Lifting · lift again to stop' : stuck > 0 ? 'Missed the lift' : liftWait > 0 ? 'Lift ready in ' + liftWait.toFixed(1) + ' s' : stamina <= duelRules.stamina.lift ? 'Not enough stamina to lift' : 'Lift ready'
+  const gripLeft = 'grip ' + Math.ceil(duel.fighters[lifted ? 1 - me : me].gripPower * 100) + '%'
+  element('lift').textContent = lifted ? (tired ? 'Lifted · too tired to break free · ' : `Lifted · tap ${layoutName === 'keyboard' ? 'W' : 'mouse wheel or E'} to break free · rival's `) + gripLeft : carry > 0 ? `Carrying your rival · ${gripLeft} · lift again to drop` : attack > 0 ? 'Lifting · lift again to stop' : stuck > 0 ? 'Missed the lift' : liftWait > 0 ? 'Lift ready in ' + liftWait.toFixed(1) + ' s' : stamina <= duelRules.stamina.lift ? 'Not enough stamina to lift' : 'Lift ready'
   element('banner').textContent = waiting ? 'Waiting for the other player' : duel.winner === null ? '' : duel.winner === me ? 'You win the round' : 'Your rival wins the round'
   element('status').textContent = [practice && 'Practice · the rival stands still', slow && '0.22×', contactView.visible && 'Touching parts · ' + duel.contacts.length].filter(Boolean).join('　')
   renderer.render(scene, camera)

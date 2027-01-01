@@ -16,7 +16,7 @@ const tuningGroups = [
     ['stamina.push', 'Blocked push cost', 0, 1, .01, '/s'],
     ['stamina.pushed', 'Pushed back cost', 0, 1, .01, '/unit'],
     ['stamina.lift', 'Lift catch cost', 0, .95, .01, ''],
-    ['stamina.lifting', 'Carry cost', 0, 1, .01, '/s']
+    ['stamina.struggle', 'Cost of a try to break free', 0, 1, .01, '']
   ]],
   ['Grip · more grip moves less', [
     ['grip.stand', 'Standing', .05, 10, .05, ''],
@@ -40,6 +40,10 @@ const tuningGroups = [
     ['lift.stance.low', 'Body height, lowering', -.05, .4, .005, 'units'],
     ['lift.stance.high', 'Body height, carrying', -.05, .4, .005, 'units'],
     ['lift.tilt', 'Tilt of the lifted rival', -1, 1, .01, 'rad']
+  ]],
+  ['Grip power · 1 when caught, 0 breaks the lift', [
+    ['gripPower.drain', 'Drain while carrying', 0, 2, .01, '/s'],
+    ['gripPower.struggle', 'Lost per try to break free', 0, 1, .01, '']
   ]],
   ['Lift by species', Object.keys(tunedRules.lift.pose).flatMap(species => {
     const name = species[0].toUpperCase() + species.slice(1)
@@ -177,7 +181,7 @@ function createTuningPanel(root, toggle, {changed, opened}) {
   const close = add(bar, 'button', {textContent: '×', ariaLabel: 'Close'})
   const list = add(root, 'div', {className: 'list'})
   tuningGroups.forEach(([title, fields], i) => {
-    const group = add(list, 'details', {open: i < 3})
+    const group = add(list, 'details', {open: i < 4})
     add(group, 'summary', {textContent: title})
     for (const [path, label, min, max, step, unit] of fields) {
       const usual = tuning.get(path)

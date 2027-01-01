@@ -8,6 +8,7 @@ Distances are in scene units. A beetle is about 2 units long. Grip has no unit: 
 
 - Push or carry the rival out of the ring to win the round.
 - When two beetles touch, the one with more grip moves less. Most moves are ways to gain grip or to catch the rival without any.
+- A lifted beetle can break free by pressing lift again and again, which costs it stamina.
 - Charge beats a rival that stands or walks, holding ground beats charge and lift, and lift beats a rival that stands or stores strength. Dashing and sidestepping avoid charges and lifts.
 - Stamina limits everything except walking and sidestepping. At 0 a beetle can only do those two until it has recovered.
 
@@ -26,7 +27,7 @@ There are two sets of controls. The game starts with the keyboard alone, which i
 | Arrow keys | W A S D | Walk (depends on the view, see below) |
 | Hold A, then release | Hold left mouse, then release | Store strength, then charge |
 | Hold D | Hold right mouse | Hold ground |
-| W or E | Mouse wheel press, or E | Start a lift, press again to stop or drop |
+| W or E | Mouse wheel press, or E | Start a lift, press again to stop or drop. While lifted, tap to break free |
 | Space | Space | Dash forward, or in the pressed walking direction |
 | I K, J L | Arrow keys | Lift and lower, or turn the head |
 | Q and C | Q and C | Open and close the jaws of the stag and Cyclommatus beetles |
@@ -47,7 +48,7 @@ Your beetle always turns to face the rival by itself.
 | Charge | paid while storing | 0.38 to 0.64 s | 2 to 10 | 0.6 s |
 | Hold ground | 15% a second | up to 3 s | 2000 | as long as you held |
 | Dash | 20% | 0.28 s | 1 | 0.6 s |
-| Lift | nothing until it catches, then 25% and 25% a second | until you press again, or run out of stamina while carrying | 0.5 during the attempt | 1.5 s |
+| Lift | nothing until it catches, then 25% once | until you press again, or up to 4 s of carrying | 0.5 during the attempt | 1.5 s |
 
 The wait is the time before the same move can be used again.
 
@@ -75,8 +76,8 @@ Pushing at an angle gives less extra grip than pushing straight ahead.
 
 - Dashing, lifting and holding ground all give up stored strength.
 - Holding ground also stops a charge during its swing, but not once the beetle has left the ground.
-- During a lift attempt or while carrying, a beetle can only walk, turn and stop the lift. While stuck after a miss or lifted, it can do nothing.
-- Running out of stamina loses stored strength, and ends holding ground and carrying.
+- During a lift attempt or while carrying, a beetle can only walk, turn and stop the lift. While stuck after a miss it can do nothing, and while lifted it can only try to break free.
+- Running out of stamina loses stored strength and ends holding ground. It does not end carrying.
 - After stored strength is lost, release the button before storing again.
 
 ## Charge
@@ -98,7 +99,7 @@ The beetle drops low, pulls its legs in, and cannot walk or turn. A full charge 
 
 ## Lift
 
-One press starts a lift and a second press stops it. Touching a rival that holds ground stops it too. An attempt has no time limit and costs no stamina, though none returns during it either. Stamina only drains once the rival is caught: the catch costs 25%, and carrying 25% a second, so a full bar carries for 3 seconds. A lift cannot start with 25% or less.
+One press starts a lift and a second press stops it. Touching a rival that holds ground stops it too. An attempt has no time limit and costs no stamina, though none returns during it either. The catch costs 25% once, and carrying is free. A lift cannot start with 25% or less.
 
 1. **Lower:** the head drops for 0.35 seconds while the body lunges. This is the warning for the rival. A second press does nothing yet.
 2. **Reach:** from then on the lift can catch at any moment. For the first 0.2 seconds the beetle finishes its lunge and snaps. After that you can walk at 70% speed and turn at 49% speed with the head down.
@@ -108,18 +109,27 @@ One press starts a lift and a second press stops it. Touching a rival that holds
    - Christmas beetle: it has no horn either and uses the front edge of its head, with a lunge of 0.85 units.
    - Stag beetle: both jaws must touch the rival's body plates, or the golden beetle's head, at the same moment. The jaws open again after a miss and close by themselves when the rival comes between them.
    - Cyclommatus beetle: it grabs with both jaws like the stag beetle. They are so long that it hardly lunges, 0.05 units.
-3. **Carry:** a caught rival hangs in the air and cannot act. You walk and turn at the same reduced speeds.
-4. **Drop:** when you press again or run out of stamina, the rival falls 0.3 units ahead and lands on its feet.
+3. **Carry:** a caught rival hangs in the air. You walk and turn at the same reduced speeds, and your grip power drains (see below).
+4. **Drop:** when you press again or your grip power reaches 0, the rival falls 0.3 units ahead and lands on its feet.
 
 | How it ends | What follows |
 |---|---|
 | Second press while carrying | The rival drops. Next lift after 1.5 seconds. |
-| Stamina reaches 0 while carrying | The same, and you are tired. |
+| Grip power reaches 0 while carrying | The same: the rival has broken free. |
 | Second press without a catch | Stuck for 0.8 seconds with a grip of 0.5. Next lift 1.5 seconds after that. |
 | The rival holds ground and the beetles touch once the head is down | The same as a second press without a catch. The lift cannot catch the rival when the hold ends. |
 | Both beetles catch each other at the same moment | Both miss. |
 
 Carrying the rival over the edge of the ring wins the round.
+
+### Grip power and breaking free
+
+Grip power says how firmly a carrier still holds its rival. It is not the same as the grip that decides who gets pushed. The blue bar over the carrier shows it.
+
+- It is 100% at the catch and drains by 25% a second, so a carry lasts 4 seconds at most.
+- Each time the lifted beetle presses its lift button (W, the mouse wheel or E), the carrier loses another 12% and the lifted beetle spends 8% stamina. Holding the button down counts once. Its body wiggles and its legs kick while it tries, which is only for show.
+- At 0 the lift breaks and the lifted beetle drops onto its feet.
+- A lifted beetle that reaches 0 stamina is tired and cannot try again. It then has to wait until the grip power has drained by itself.
 
 The jaws of the Cyclommatus beetle keep most rivals 2.2 to 2.7 units away, farther than other beetles stand from each other. A rival with a shorter reach has to walk in with its head down to lift it.
 
@@ -135,7 +145,8 @@ The green bar over each beetle shows stamina, from 0 to 100%. The bar above it s
 | Dash | 20% | |
 | Lift attempt | none | needs more than 25% to start |
 | Catch the rival with a lift | 25% | |
-| Carry | 25% a second | until it ends |
+| Carry | none | drains grip power instead |
+| Try to break free while lifted | 8% a press | |
 | Store strength | up to 30% | builds with the strength; the charge itself is free |
 | Hold ground | 15% a second | |
 | Push against the rival | up to 12% a second | full cost when stopped completely, none at half walking speed or more |
@@ -147,8 +158,8 @@ Other moves can start with less stamina than they cost. They then use everything
 
 | State | Return |
 |---|---|
-| Standing | 25% a second |
-| Walking or sidestepping | 12% a second |
+| Standing | 50% a second |
+| Walking or sidestepping | 24% a second |
 | Any other move, carrying or lifted | none |
 
 **When it runs out**
@@ -179,7 +190,8 @@ It follows the same rules and limits as you. It:
 - notices within 3 units when you store more than 25% strength, charge or lift, and holds ground against about 40% of these after a delay of 0.12 to 0.5 seconds
 - dashes aside from about 40% of charges that have not landed yet
 - rests below 10% stamina until it is back at 60%, unless you are pushing it
-- carries you toward the nearest edge after a lift, and puts you down below 30% stamina if it cannot get there
+- carries you toward the nearest edge after a lift, until you break free or its grip power runs out
+- tries to break free about 4 times a second when you lift it, and keeps 35% stamina back unless it is within 1 unit of the edge
 
 ## Online
 

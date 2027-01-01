@@ -33,7 +33,7 @@ const duelRules = {
   // A dash covers about half a body length in the pressed direction. Wait is the time before the next one.
   dash: {distance: 1, time: .28, wait: .6},
   // A lift lowers the head for `lower` seconds while the body lunges, then snaps for `snap` seconds. From the snap on it can catch the rival at any moment.
-  // An attempt lasts until the button is pressed again or a rival that holds ground blocks it, and carrying also ends when stamina runs out. A carried rival drops `toss` ahead over `fall` seconds.
+  // An attempt lasts until the button is pressed again or a rival that holds ground blocks it, and carrying also ends when its grip power runs out. A carried rival drops `toss` ahead over `fall` seconds.
   // Stopping or being blocked without a catch leaves the beetle stuck.
   // Pace and agility are the walking and turning speeds after the snap and while carrying, as shares of the usual ones. Wait is the time after a drop or a miss before the next lift.
   lift: {lower: .35, snap: .2, pace: .7, agility: .49, fall: .25, toss: .3, stuck: .8, wait: 1.5,
@@ -41,13 +41,16 @@ const duelRules = {
     pose: {unicorn: {lunge: .8, low: -1.35, open: 0, high: .6}, golden: {lunge: .95, low: -1.35, open: 0, high: .6}, christmas: {lunge: .85, low: -.9, open: 0, high: .8},
       hercules: {lunge: .8, low: -1.35, open: 0, high: .6}, stag: {lunge: .45, low: -.5, open: 1.7, high: .45}, cyclommatus: {lunge: .05, low: -.3, open: 1, high: .35}},
     stance: {low: .09, high: .2}, neckPace: 2.6, tilt: -.12},
+  // A catch starts with a full grip power of 1. It drains by `drain` each second, and by `struggle` each time the lifted rival presses its
+  // lift button, which costs the rival stamina. At 0 the rival breaks free and drops.
+  gripPower: {drain: .25, struggle: .12},
   // Speed of a sidestep, which keeps the beetle facing the same way.
   sidestep: .75,
-  // Stamina runs from 0 to 1. A dash costs a fixed amount. A lift is free until it catches the rival: the catch costs `lift`, and carrying costs `lifting` each second. Storing strength costs up to `charge` as it builds. Holding ground and pushing against a rival that blocks
+  // Stamina runs from 0 to 1. A dash costs a fixed amount. A lift is free until it catches the rival: the catch costs `lift`, and carrying is free. A lifted beetle pays `struggle` for each try to break free. Storing strength costs up to `charge` as it builds. Holding ground and pushing against a rival that blocks
   // the way cost stamina each second, and being pushed back while walking forward costs it for each unit of distance.
   // At 0 a beetle is tired and can only walk until it is back at `rested`. Stamina returns each second after a short pause
   // without moves, faster while standing than while walking.
-  stamina: {dash: .2, lift: .25, lifting: .25, charge: .3, hold: .15, push: .12, pushed: .15, rested: .3, pause: .5, stand: .25, walk: .12},
+  stamina: {dash: .2, lift: .25, struggle: .08, charge: .3, hold: .15, push: .12, pushed: .15, rested: .3, pause: .5, stand: .5, walk: .24},
   // Grip while standing, while storing strength, extra grip while walking into the opponent, extra at no and at full charge strength,
   // grip while defending, and grip during a lift attempt or after a miss. A full charge barely moves a defender.
   // A lifted beetle has none: its carrier moves it.
@@ -159,11 +162,11 @@ class Duel {
       return {species, walker, capsules, leap: null, hop: 0, stamina: 1, tired: false, effort: 0, touch: 0, last: position.clone(), motion: new THREE.Vector3(),
         windup: 0, charge: 0, strength: 0, strafe: 0, spent: false, broken: 0, sway: 0, swungFrom: 0, tilt: 0, recovery: 0, drive: 0, defending: false,
         held: 0, holdWait: 0, holdSpent: false, dash: 0, dashWait: 0, dashDirection: new THREE.Vector3(), ownVelocity: new THREE.Vector3(),
-        // Time since the lift button was pressed, time left stuck after a miss and before the next lift, time spent carrying the rival,
+        // Time since the lift button was pressed, time left stuck after a miss and before the next lift, time spent carrying the rival and the grip power left to hold it,
         // and whether the button was pressed again to drop it.
-        attack: 0, stuck: 0, liftWait: 0, carry: 0, letGo: false,
-        // Whether the rival holds this beetle in the air, how it hangs there, and the time left and path of its fall.
-        lifted: false, hang: null, falling: 0, fall: null, airTime: 0}
+        attack: 0, stuck: 0, liftWait: 0, carry: 0, gripPower: 0, letGo: false,
+        // Whether the rival holds this beetle in the air, how long it still fights after a try to break free and how hard it wiggles, from 0 to 1, how it hangs there, and the time left and path of its fall.
+        lifted: false, struggle: 0, wiggle: 0, hang: null, falling: 0, fall: null, airTime: 0}
     })
     this.contacts = []
     this.winner = null
@@ -230,7 +233,7 @@ class Duel {
       const airborne = fighter.lifted || fighter.falling > 0
       if (fighter.defending) this.spend(fighter, hold * dt)
       // A tired beetle has nothing left to lose, so contact does not keep it from recovering.
-      else if (fighter.touch && !fighter.tired && !airborne && !fighter.attack && !fighter.dash && !fighter.windup) {
+      else if (fighter.touch && !fighter.tired && !airborne && !fighter.attack && !fighter.carry && !fighter.dash && !fighter.windup) {
         // A charge has already been paid for.
         if (drive > 0 && !fighter.charge) {
           // Full cost when the rival stops the beetle, none when it walks at half speed or more.
@@ -273,7 +276,8 @@ class Duel {
     }
     const wasDefending = fighter.defending
     const airborne = fighter.lifted || fighter.falling > 0
-    if (lift && fighter.carry) fighter.letGo = true
+    if (lift && fighter.lifted) this.struggle(fighter)
+    else if (lift && fighter.carry) fighter.letGo = true
     else if (lift && fighter.attack > duelRules.lift.lower) this.miss(fighter)
     // The catch is paid for later, but a lift cannot start without enough stamina for it. An attempt neither spends nor returns any.
     else if (lift && !airborne && !fighter.defending && !fighter.charge && !fighter.dash && !fighter.attack && !fighter.liftWait && fighter.stamina > duelRules.stamina.lift) {
@@ -399,6 +403,14 @@ class Duel {
     }
   }
 
+  // Spend stamina to loosen the grip of the beetle that carries this one. A tired beetle cannot.
+  struggle(fighter) {
+    const carrier = this.fighters.find(f => f !== fighter)
+    this.spend(fighter, duelRules.stamina.struggle)
+    carrier.gripPower = Math.max(0, carrier.gripPower - duelRules.gripPower.struggle)
+    fighter.struggle = .25
+  }
+
   // End a lift that caught nothing or was blocked.
   miss(fighter) {
     const {stuck, wait} = duelRules.lift
@@ -435,9 +447,10 @@ class Duel {
         this.spend(fighter, duelRules.stamina.lift)
         // Counts up until the rival is dropped.
         fighter.carry = 1e-6
+        fighter.gripPower = 1
         fighter.letGo = false
         rival.lifted = true
-        rival.airTime = 0
+        rival.airTime = rival.struggle = rival.wiggle = 0
         rival.windup = rival.charge = rival.dash = rival.attack = rival.stuck = rival.strafe = rival.sway = rival.tilt = 0
         rival.ownVelocity.set(0, 0, 0)
         rival.leap = null
@@ -465,23 +478,30 @@ class Duel {
         walker.yaw = carrier.walker.yaw + hang.yaw
         walker.q.copy(hang.pose).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), tilt * eased))
           .premultiply(turnAround(carrier.walker.yaw))
+        // Trying to break free twists and rolls the body around the spot where it is held. It builds up and fades smoothly.
+        fighter.struggle = Math.max(0, fighter.struggle - dt)
+        fighter.wiggle += ((fighter.struggle ? 1 : 0) - fighter.wiggle) * (1 - Math.exp(-14 * dt))
+        const beat = fighter.airTime * 22
+        walker.q.multiply(turnAround(.24 * fighter.wiggle * Math.sin(beat)))
+          .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), .2 * fighter.wiggle * Math.sin(beat + 1.3)))
         walker.p.copy(gripPoint(carrier)).sub(hang.spot.clone().applyQuaternion(walker.q))
         walker.look = {lift: .3, turn: .6 * Math.sin(fighter.airTime * 9), jaw: 0}
         walker.neckPace = 1
         walker.moveNeck(dt)
-        // The legs hang below the body and paddle.
+        // The legs hang below the body and paddle, harder while it tries to break free.
+        const effort = .07 + .1 * fighter.wiggle
         walker.legs.forEach((leg, j) => {
           const {hip, rest} = leg.reference
-          const swing = .07 * Math.sin(fighter.airTime * 13 + j * 2.1)
+          const swing = effort * Math.sin(fighter.airTime * 13 + j * 2.1)
           const loose = new THREE.Vector3(hip.x + (rest.x - hip.x) * .72, hip.y - .36 + swing, hip.z + (rest.z - hip.z) * .72 + swing)
           leg.foot.copy(hang.feet[j]).lerp(loose, eased).applyQuaternion(walker.q).add(walker.p)
           leg.foot.y = Math.max(leg.foot.y, this.ground(leg.foot.x, leg.foot.z))
           leg.heading = walker.yaw
         })
         carrier.carry += dt
-        this.spend(carrier, duelRules.stamina.lifting * dt)
-        if (!carrier.letGo && !carrier.tired) return
-        carrier.carry = 0
+        carrier.gripPower = Math.max(0, carrier.gripPower - duelRules.gripPower.drain * dt)
+        if (!carrier.letGo && carrier.gripPower) return
+        carrier.carry = carrier.gripPower = 0
         carrier.letGo = false
         // Find the standing pose ahead, and fall toward it.
         const from = {p: walker.p.clone(), q: walker.q.clone(), feet: walker.legs.map(leg => leg.foot.clone())}
@@ -707,9 +727,12 @@ class Opponent {
       const outward = Math.atan2(x - foe.p.x, z - foe.p.z)
       controls.drive = 1
       controls.heading = self.yaw + THREE.MathUtils.clamp(turnBetween(self.yaw, outward), -.25, .25)
-      // Spend everything if that reaches the edge. Otherwise put the player down while there is stamina left to fight on.
-      const reach = own.stamina / duelRules.stamina.lifting * self.topSpeed * duelRules.lift.pace
-      controls.lift = own.stamina < .3 && reach < duelRules.radius - duel.ringDistance(foe)
+      return controls
+    }
+    if (own.lifted) {
+      // Struggle a few times a second. Keep some stamina for landing, unless the edge is near.
+      const edge = duel.ringDistance(self) > duelRules.radius - 1
+      controls.lift = own.stamina > (edge ? 0 : .35) && this.random() < 4 * dt
       return controls
     }
     if (own.attack) {
@@ -747,7 +770,7 @@ class Opponent {
       return this.goBeside(controls, foe, self)
     }
     // Lift when close and lined up, more eagerly while the player stores strength, and never into a defender.
-    // It is most eager while fresh, because a long shove uses up the stamina it needs for carrying.
+    // It is most eager while fresh, because a catch costs stamina.
     if (own.stamina > .3 && distance < 2.15 + spacing(duel.fighters) && Math.abs(aim) < .3 && !own.liftWait && !player.defending && this.random() < (own.stamina > .6 ? 4 : 1) * (player.windup ? 1.6 : .9) * dt) {
       this.goal = 0
       controls.lift = true

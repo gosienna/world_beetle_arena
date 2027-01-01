@@ -4,12 +4,12 @@
 const syncRig = typeof module === 'undefined' ? {neckAngles, neckPoint} : require('./neck.js')
 
 // Raise this when the messages or the fight rules change, so an old open page cannot join a new one.
-const syncVersion = 8
+const syncVersion = 9
 // The guest draws this many milliseconds behind the newest snapshot, to smooth out uneven arrival.
 const playbackDelay = 50
 
 const walkerFields = ['yaw', 'lift', 'turn', 'jaw']
-const statusFields = ['windup', 'charge', 'strength', 'broken', 'recovery', 'held', 'holdWait', 'dash', 'dashWait', 'attack', 'stuck', 'liftWait', 'carry', 'stamina', 'tired']
+const statusFields = ['windup', 'charge', 'strength', 'broken', 'recovery', 'held', 'holdWait', 'dash', 'dashWait', 'attack', 'stuck', 'liftWait', 'carry', 'gripPower', 'stamina', 'tired']
 const round4 = value => Math.round(value * 1e4) / 1e4
 
 function packFighter({walker, defending, lifted, ...status}) {

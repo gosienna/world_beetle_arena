@@ -156,26 +156,36 @@ if (checkMoves) {
 
 if (checkMoves) for (const species of pairs) {
   // A lift catches a rival in reach at any moment once the head is down, and is blocked by holding ground.
-  // The attempt is free and lasts until the button is pressed again. Carrying drains stamina and also ends when it runs out.
-  const {lift, stamina} = duelRules
-  const attempt = ({gap, defend = false, drive = 0, rivalDrive = () => 0, stopAt = Infinity, full = 1}) => {
+  // The attempt is free and lasts until the button is pressed again. A catch costs stamina once. Carrying drains grip power and also ends when that runs out.
+  const {lift, stamina, gripPower} = duelRules
+  const attempt = ({gap, defend = false, drive = 0, rivalDrive = () => 0, stopAt = Infinity, full = 1, struggles = 0, rivalStamina = 1}) => {
     const duel = new Duel(() => 0, species), [own, rival] = duel.fighters
     rival.walker.p.z = own.walker.p.z - gap
     rival.walker.legs.forEach(leg => leg.foot = rival.walker.goal(leg, 0))
     let time = -1
-    duel.opponent.think = () => ({drive: rivalDrive(time), turn: 0, heading: Math.PI, look: still, defend: typeof defend === 'function' ? defend(time) : defend})
+    let tries = 0
+    // A lifted rival tries to break free 10 times a second.
+    const struggling = () => rival.lifted && Math.round(time * 120) % 12 === 0 && tries < struggles && Boolean(++tries)
+    duel.opponent.think = () => ({lift: struggling(), drive: rivalDrive(time), turn: 0, heading: Math.PI, look: still, defend: typeof defend === 'function' ? defend(time) : defend})
     const step = (pressed, drive) => duel.step(1/120, {drive, turn: 0, heading: 0, look: still, lift: pressed})
     for (let i = 0; i < 40; i++) step(false, 0)
     own.stamina = full
     const ground = rival.walker.p.y
-    let carried = 0, caughtAt = null, atCatch = null, ended = null, highest = 0, stuck = 0, left = null
-    for (let i = 0; i < 780; i++) {
+    let carried = 0, caughtAt = null, atCatch = null, ended = null, highest = 0, stuck = 0, left = null, rivalLeft = null, lowest = 1, most = -1
+    for (let i = 0; i < 960; i++) {
       time = i / 120
       step(i === 0 || i === Math.round(stopAt * 120), drive)
       if (rival.lifted) {
         carried += 1/120
+        if (caughtAt === null) rival.stamina = rivalStamina
         caughtAt ??= time
         atCatch ??= own.stamina
+        // Carrying is free.
+        assert(own.stamina === atCatch)
+        rivalLeft = rival.stamina
+        // How far the body points to the side as its carrier sees it, once it hangs still.
+        const aside = point(0, 0, -1).applyQuaternion(rival.walker.q).applyAxisAngle(point(0, 1, 0), -own.walker.yaw).x
+        if (time > caughtAt + .2) [lowest, most] = [Math.min(lowest, aside), Math.max(most, aside)]
       } else if (own.attack) {
         // Nothing is spent before the catch.
         assert(own.stamina === full)
@@ -189,14 +199,14 @@ if (checkMoves) for (const species of pairs) {
       assert(!rival.lifted || !duel.contacts.length)
     }
     assert(!rival.lifted && !rival.falling && !own.letGo)
-    return {carried, caughtAt, atCatch, ended, left, highest, stuck}
+    return {carried, caughtAt, atCatch, ended, left, highest, stuck, rivalLeft, wiggle: most - lowest}
   }
   const print = (name, result) => console.log(species.join('-'), name, JSON.stringify(result, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v))
   const close = (value, wanted) => assert(Math.abs(value - wanted) < .03, `${value} is not near ${wanted}`)
-  // Seconds a full bar carries after paying for the catch.
-  const longest = (1 - stamina.lift) / stamina.lifting
+  // Seconds the grip power lasts when the rival does not struggle.
+  const longest = 1 / gripPower.drain
 
-  // Carrying lasts until stamina is gone, or until a second press.
+  // Carrying lasts until the grip power is gone, or until a second press.
   // The jaws of the Cyclommatus beetle keep a rival with a shorter reach away, so there the lift has to walk in.
   const outreached = species[1] === 'cyclommatus' || species.join() === 'cyclommatus,stag', drive = outreached ? 1 : 0
   // Two sets of jaws would start out locked together at the usual distance.
@@ -205,11 +215,24 @@ if (checkMoves) for (const species of pairs) {
   print('carry until empty', emptied)
   print('carry until pressed', dropped)
   // Its slim body rises less, because it is caught nearer its front end.
-  assert(emptied.highest > (species[1] === 'cyclommatus' ? .2 : .3) && emptied.stuck === 0 && emptied.left === 0)
+  assert(emptied.highest > (species[1] === 'cyclommatus' ? .2 : .3) && emptied.stuck === 0)
+  close(emptied.left, 1 - stamina.lift)
   close(emptied.atCatch, 1 - stamina.lift)
   close(emptied.carried, longest)
-  assert(dropped.stuck === 0 && dropped.left > (outreached ? .05 : .3))
+  assert(dropped.stuck === 0)
+  close(dropped.left, 1 - stamina.lift)
   close(dropped.ended, outreached ? 2.5 : 1.5)
+
+  // Each try to break free costs the lifted rival stamina and shortens the carry. Enough of them end it early, and a tired rival cannot try.
+  const tried = attempt({gap: near, drive, struggles: 3}), freed = attempt({gap: near, drive, struggles: 99}), weak = attempt({gap: near, drive, struggles: 99, rivalStamina: stamina.struggle})
+  print('three tries to break free', tried)
+  print('breaks free', freed)
+  close(tried.carried, (1 - 3 * gripPower.struggle) / gripPower.drain)
+  close(tried.rivalLeft, 1 - 3 * stamina.struggle)
+  assert(freed.carried < longest / 2 && freed.rivalLeft > 0 && freed.stuck === 0)
+  // The body wiggles only while it tries.
+  assert(emptied.wiggle < .02 && freed.wiggle > .25)
+  close(weak.carried, (1 - gripPower.struggle) / gripPower.drain)
 
   // The attempt has no time limit: it still catches a rival that walks in late, and one it walks up to itself.
   const waited = attempt({gap: 2.9, rivalDrive: time => time > 1 ? 1 : 0}), followed = attempt({gap: 3, drive: 1})

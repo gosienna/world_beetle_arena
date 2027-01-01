@@ -16,14 +16,15 @@ for (const [path, , low, high] of rows) {
 }
 
 // Changes reach the rules, stop at their limits and can be taken back.
-tuning.set('stamina.stand', .5)
+const stand = usual.stamina.stand + .1
+tuning.set('stamina.stand', stand)
 tuning.set('grip.charge.1', 12)
 tuning.set('grip.stand', 0)
 tuning.set('windupTime', NaN)
-assert.equal(duelRules.stamina.stand, .5)
+assert.equal(duelRules.stamina.stand, stand)
 assert.deepEqual(duelRules.grip.charge, [1, 12])
 assert.equal(duelRules.grip.stand, .05)
-assert.deepEqual(tuning.changes(), {'stamina.stand': .5, 'grip.stand': .05, 'grip.charge.1': 12})
+assert.deepEqual(tuning.changes(), {'stamina.stand': stand, 'grip.stand': .05, 'grip.charge.1': 12})
 tuning.set('swing.forwardTime', 5)
 assert(duelRules.swing.forwardTime < Math.min(...duelRules.chargeTime))
 tuning.set('gap', 100)

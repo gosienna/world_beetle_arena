@@ -18,7 +18,7 @@ for (const species of pairs.filter((pair, i) => i % parts === part - 1)) {
   const duel = new Duel(ground, species), copy = new Duel(ground, species)
   duel.opponent.think = () => assert.fail('The computer must not play for a guest')
   const remote = new RemoteControls()
-  let worst = 0, largest = 0, order = 0, dashes = 0, liftedSnapshots = 0
+  let worst = 0, worstBent = 0, largest = 0, order = 0, dashes = 0, liftedSnapshots = 0
   for (let i = 0; i < 14400; i++) {
     const [host, guest] = duel.fighters
     if (i % 2 === 0) remote.receive(wire({
@@ -34,17 +34,24 @@ for (const species of pairs.filter((pair, i) => i % parts === part - 1)) {
       const mirror = copy.fighters[k]
       placeFighter(mirror, snapshot.fighters[k], snapshot.fighters[k], 0)
       if (fighter.lifted) liftedSnapshots++
-      assert(mirror.defending === fighter.defending && mirror.lifted === fighter.lifted && Boolean(mirror.tired) === fighter.tired && Math.abs(mirror.stamina - fighter.stamina) < 1e-3 && Math.abs(mirror.windup - fighter.windup) < 1e-3)
+      assert(mirror.defending === fighter.defending && mirror.lifted === fighter.lifted && Boolean(mirror.tired) === fighter.tired && Math.abs(mirror.stamina - fighter.stamina) < 1e-3 && Math.abs(mirror.gripPower - fighter.gripPower) < 1e-3 && Math.abs(mirror.windup - fighter.windup) < 1e-3)
       worst = Math.max(worst, mirror.walker.p.distanceTo(fighter.walker.p))
       mirror.walker.legs.forEach((leg, j) => {
-        for (const part of ['hip', 'joint', 'ankle', 'foot']) worst = Math.max(worst, leg[part].distanceTo(fighter.walker.legs[j][part]))
+        const original = fighter.walker.legs[j], {upperLength, lowerLength} = original.reference, reach = original.hip.distanceTo(original.ankle)
+        // A leg that is fully folded or stretched magnifies the rounding of the message at its knee and ankle.
+        const atLimit = reach < Math.abs(upperLength - lowerLength) + .002 || reach > upperLength + lowerLength - .002
+        for (const part of ['hip', 'joint', 'ankle', 'foot']) {
+          const off = leg[part].distanceTo(original[part])
+          if (atLimit && (part === 'joint' || part === 'ankle')) worstBent = Math.max(worstBent, off)
+          else worst = Math.max(worst, off)
+        }
       })
     })
   }
-  console.log({species: species.join('-'), score: duel.score.join('-'), worst: worst.toFixed(4), largest, liftedSnapshots})
+  console.log({species: species.join('-'), score: duel.score.join('-'), worst: worst.toFixed(4), worstBent: worstBent.toFixed(4), largest, liftedSnapshots})
   totalLifted += liftedSnapshots
   assert(duel.score[0] + duel.score[1] > 0)
-  assert(worst < .01 && largest < 4000)
+  assert(worst < .01 && worstBent < .05 && largest < 4000)
 }
 // The guest's fixed timing does not catch every host, but some of them have to end up in the air.
 assert(totalLifted > 0)
