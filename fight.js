@@ -185,7 +185,7 @@ const view = {settled: false, fixed: false}
 let duel, charging = false, holding = false, dashing = false, lifting = false, slow = false
 // In practice the rival stands still, so moves can be tried in peace.
 let practice = false
-// Closer or farther than the camera would stand by itself, set with the mouse wheel.
+// Closer or farther than the camera would stand by itself, set with - and =, or the mouse wheel.
 let zoom = 1, time = 0, round
 function restart(species = [beetleChoice.value, rivalChoice.value]) {
   duel = new Duel(Bark.ground, species)
@@ -201,6 +201,38 @@ function noticeRound() {
   rounds++
   view.settled = false
 }
+// With the keyboard alone, A, W and D take over from the mouse buttons, so walking and the head move to other keys.
+const layouts = {
+  keyboard: {
+    up: 'ArrowUp', left: 'ArrowLeft', down: 'ArrowDown', right: 'ArrowRight',
+    headUp: 'KeyI', headLeft: 'KeyJ', headDown: 'KeyK', headRight: 'KeyL',
+    charge: 'KeyA', lift: 'KeyW', hold: 'KeyD'
+  },
+  mouse: {
+    up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD',
+    headUp: 'ArrowUp', headLeft: 'ArrowLeft', headDown: 'ArrowDown', headRight: 'ArrowRight'
+  }
+}
+let layoutName = 'keyboard', layout = layouts[layoutName]
+function showKeys() {
+  const keyboard = layoutName === 'keyboard'
+  element('layout').textContent = keyboard ? 'Controls: keyboard only' : 'Controls: mouse and keyboard'
+  element('keyboard-keys').hidden = !keyboard
+  element('mouse-keys').hidden = keyboard
+  element('move-keys').textContent = view.fixed ? (keyboard ? '← ↑ ↓ →' : 'W A S D') + '　Move' :
+    keyboard ? '→　Toward the rival　 ·　 ←　Back away　 ·　 ↑ ↓　Sidestep' : 'D　Toward the rival　 ·　 A　Back away　 ·　 W S　Sidestep'
+}
+function switchLayout() {
+  letGo()
+  layoutName = layoutName === 'keyboard' ? 'mouse' : 'keyboard'
+  layout = layouts[layoutName]
+  showKeys()
+}
+element('layout').onclick = e => {
+  e.target.blur()
+  switchLayout()
+}
+showKeys()
 function setPractice(on) {
   practice = on
   element('practice').textContent = on ? 'Fight the computer' : 'Practice moves'
@@ -210,8 +242,7 @@ function setPractice(on) {
 function switchView() {
   view.fixed = !view.fixed
   element('view').textContent = view.fixed ? 'View: fixed angle' : 'View: from the side'
-  element('side-keys').hidden = view.fixed
-  element('fixed-keys').hidden = !view.fixed
+  showKeys()
 }
 element('view').onclick = e => {
   e.target.blur()
@@ -318,10 +349,17 @@ function sendControls(now) {
 }
 
 onkeydown = e => {
-  if (e.target.closest?.('select, input')) return
+  // Browser shortcuts are not moves. On a Mac, a letter pressed with Command never reports its release.
+  if (e.target.closest?.('select, input') || e.metaKey || e.ctrlKey) return
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
   keys.add(e.code)
+  if (e.code === 'Minus') zoomBy(1.06)
+  if (e.code === 'Equal') zoomBy(1 / 1.06)
   if (e.repeat) return
+  if (e.code === layout.charge) charging = true
+  if (e.code === layout.hold) holding = true
+  if (e.code === layout.lift) lifting = true
+  if (e.code === 'KeyM') switchLayout()
   if (e.code === 'Space') dashing = true
   if (e.code === 'KeyE') lifting = true
   if (e.code === 'KeyF') contactView.visible = !contactView.visible
@@ -331,11 +369,16 @@ onkeydown = e => {
   if (e.code === 'KeyP' && mode === 'solo') setPractice(!practice)
   if (e.code === 'KeyR' && mode !== 'guest') restart()
 }
-onkeyup = e => keys.delete(e.code)
-onblur = () => {
+onkeyup = e => {
+  keys.delete(e.code)
+  if (e.code === layout.charge) charging = false
+  if (e.code === layout.hold) holding = false
+}
+// Forget everything that is pressed, when the window loses focus or the controls change.
+function letGo() {
   keys.clear()
   charging = holding = false
-  // Losing focus is not a release, so it must not launch a charge.
+  // This is not a release, so it must not launch a charge.
   duel.fighters[me].windup = 0
   if (mode === 'guest') {
     sent.drops++
@@ -343,11 +386,12 @@ onblur = () => {
     sendControls(performance.now())
   }
 }
+onblur = letGo
 // The left button charges, the right one holds ground and pressing the wheel lifts. E lifts too, for trackpads.
 // Mouse events report each button, even while another is down. On a Mac, Control with a click counts as the right button.
 let holdButton = 2
 onmousedown = e => {
-  if (e.target.closest?.('a, select, input, button')) return
+  if (layoutName !== 'mouse' || e.target.closest?.('a, select, input, button')) return
   if (e.button === 1) {
     // Keep the browser from starting its own scrolling.
     e.preventDefault()
@@ -359,17 +403,19 @@ onmousedown = e => {
   } else if (e.button === 0) charging = true
 }
 onmouseup = e => {
+  if (layoutName !== 'mouse') return
   if (holding && e.button === holdButton) holding = false
   else if (e.button === 0) charging = false
 }
 oncontextmenu = e => e.preventDefault()
-onwheel = e => zoom = THREE.MathUtils.clamp(zoom * Math.exp(e.deltaY * .001), .5, 1.7)
+const zoomBy = factor => zoom = THREE.MathUtils.clamp(zoom * factor, .5, 1.7)
+onwheel = e => { if (layoutName === 'mouse') zoomBy(Math.exp(e.deltaY * .001)) }
 
 const held = (plus, minus) => keys.has(plus) - keys.has(minus)
-// Your beetle faces the rival by itself, and W, A, S and D move it as seen on the screen. In the side view it stands on the
-// left, so D walks toward the rival. Returns the pressed direction as a world heading, or null.
+// Your beetle faces the rival by itself, and the walking keys move it as seen on the screen. In the side view it stands on
+// the left, so right walks toward the rival. Returns the pressed direction as a world heading, or null.
 function pressedHeading() {
-  const right = held('KeyD', 'KeyA'), up = held('KeyW', 'KeyS')
+  const right = held(layout.right, layout.left), up = held(layout.up, layout.down)
   if (!right && !up) return null
   const {walker, carry} = duel.fighters[me]
   // A carried rival turns along, so go by the beetle's own heading instead of chasing it.
@@ -397,7 +443,7 @@ function dashDirection() {
 const controls = () => ({
   ...walkControls(),
   windup: charging, defend: holding, dash: dashing && dashDirection(), lift: lifting,
-  look: {lift: held('ArrowUp', 'ArrowDown'), turn: held('ArrowLeft', 'ArrowRight'), jaw: held('KeyQ', 'KeyC')}
+  look: {lift: held(layout.headUp, layout.headDown), turn: held(layout.headLeft, layout.headRight), jaw: held('KeyQ', 'KeyC')}
 })
 
 // Run the fight in this browser, for a solo player or a room creator.
@@ -507,7 +553,7 @@ function frame(now) {
 
   const {windup, charge, recovery, broken, defending, held: heldTime, holdWait, dashWait} = duel.fighters[me]
   element('score').textContent = [duel.score[me], duel.score[1 - me]].join(' · ')
-  element('charge').textContent = broken > 0 ? 'Charge broke' : charge > 0 ? 'Charging' : windup ? 'Strength ' + Math.round(windup * 100) + '%' : recovery > 0 ? 'Catching breath' : 'Hold left mouse to charge'
+  element('charge').textContent = broken > 0 ? 'Charge broke' : charge > 0 ? 'Charging' : windup ? 'Strength ' + Math.round(windup * 100) + '%' : recovery > 0 ? 'Catching breath' : layoutName === 'keyboard' ? 'Hold A to charge' : 'Hold left mouse to charge'
   element('hold').textContent = defending ? 'Holding ground · ' + (duelRules.hold.time - heldTime).toFixed(1) + ' s' : holdWait > 0 ? 'Hold ready in ' + holdWait.toFixed(1) + ' s' : 'Hold ready'
   element('dash').textContent = dashWait > 0 ? 'Dash recovering' : 'Dash ready'
   const {stamina, tired} = duel.fighters[me]
