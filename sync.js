@@ -4,7 +4,7 @@
 const syncRig = typeof module === 'undefined' ? {neckAngles, neckPoint} : require('./neck.js')
 
 // Raise this when the messages or the fight rules change, so an old open page cannot join a new one.
-const syncVersion = 6
+const syncVersion = 7
 // The guest draws this many milliseconds behind the newest snapshot, to smooth out uneven arrival.
 const playbackDelay = 50
 

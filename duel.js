@@ -44,7 +44,7 @@ const duelRules = {
   // Speed of a sidestep, which keeps the beetle facing the same way.
   sidestep: .75,
   // Stamina runs from 0 to 1. A dash costs a fixed amount. A lift is free until it catches the rival: the catch costs `lift`, and carrying costs `lifting` each second. Storing strength costs up to `charge` as it builds. Holding ground and pushing against a rival that blocks
-  // the way cost stamina each second, and being pushed back costs it for each unit of distance.
+  // the way cost stamina each second, and being pushed back while walking forward costs it for each unit of distance.
   // At 0 a beetle is tired and can only walk until it is back at `rested`. Stamina returns each second after a short pause
   // without moves, faster while standing than while walking.
   stamina: {dash: .2, lift: .25, lifting: .25, charge: .3, hold: .15, push: .12, pushed: .15, rested: .3, pause: .5, stand: .25, walk: .12},
@@ -217,7 +217,7 @@ class Duel {
     if (!fighter.stamina) fighter.tired = true
   }
 
-  // Charge for holding, blocked pushing and being pushed back, and let resting beetles recover.
+  // Charge for holding, blocked pushing and losing ground while pushing, and let resting beetles recover.
   tire(dt) {
     const {hold, push, pushed, rested, stand, walk} = duelRules.stamina
     this.fighters.forEach((fighter, i) => {
@@ -238,7 +238,8 @@ class Duel {
           const blocked = THREE.MathUtils.clamp(1 - advance, 0, 1)
           if (blocked > .1) this.spend(fighter, push * drive * blocked * dt)
         }
-        if (drive >= 0) {
+        // Being shoved is free for a beetle that does not push.
+        if (drive > 0) {
           const back = motion.dot(walker.p.clone().sub(rival.p).setY(0).normalize())
           if (back > .1) this.spend(fighter, pushed * back * dt)
         }
