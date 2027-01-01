@@ -1,15 +1,14 @@
 # Beetle fight: how it works
 
-This describes the fight in index.html as of 30 December 2026. The numbers come from `duelRules` at the top of duel.js. If you change them there, update this file too.
+This describes the fight in index.html as of 1 January 2027. The numbers come from `duelRules` at the top of duel.js. If you change them there, update this file too.
 
 Distances are in scene units. A beetle is about 2 units long. Grip has no unit: only the ratio between the two beetles matters.
 
 ## In short
 
-- Push or carry the rival out of the ring to win the round.
-- When two beetles touch, the one with more grip moves less. Most moves are ways to gain grip or to catch the rival without any.
-- Charge beats a rival that stands or walks, holding ground beats charge and lift, and lift beats a rival that stands or stores strength. Dashing and sidestepping avoid charges and lifts.
-- Stamina limits everything except walking and sidestepping. At 0 a beetle can only do those two until it has recovered.
+- Push the rival out of the ring to win the round.
+- Walking into the rival does not move it. Only charges and dashes push, and then the one with more grip moves less.
+- Charge beats a rival that stands, walks or stores strength, and holding ground beats charge. Dashing and sidestepping avoid charges.
 
 ## Goal
 
@@ -19,7 +18,7 @@ Distances are in scene units. A beetle is about 2 units long. Grip has no unit: 
 
 ## Controls
 
-M, or the controls button, switches between the two modes.
+M, or the controls button, switches between the two modes. The game starts with only the keyboard.
 
 | Keyboard and mouse | Keyboard only | Move |
 |---|---|---|
@@ -27,26 +26,26 @@ M, or the controls button, switches between the two modes.
 | Hold left mouse, then release | Hold A, then release | Store strength, then charge |
 | Hold right mouse | Hold D | Hold ground |
 | Space | Space | Dash forward, or in the pressed walking direction |
-| Mouse wheel press, or E | S, or E | Start a lift, press again to stop or drop |
 | Arrow keys | I J K L | Move the head |
 | Q and C | Q and C | Open and close the jaws of the stag and Cyclommatus beetles |
 | V, P, T, F, R, M | V, P, T, F, R, M | View, practice, slow motion, contact shapes, restart, controls |
 
 Your beetle always turns to face the rival by itself.
 
+The game starts in the fixed-angle view. V, or the view button, switches.
+
 - **Side view:** you are on the left. D walks toward the rival, A backs away, W and S sidestep. With only the keyboard, → ← ↑ ↓ do the same.
 - **Fixed-angle view:** the camera never turns, and the walking keys move the way they point on the screen.
 
 ## Moves at a glance
 
-| Move | Stamina | Time | Grip meanwhile | Wait afterwards |
-|---|---|---|---|---|
-| Walk into the rival | up to 12% a second when blocked | any | 2 | none |
-| Store strength | up to 30% at full strength | up to 1.2 s | 0.8 | 1 s if held too long |
-| Charge | paid while storing | 0.38 to 0.64 s | 2 to 10 | 0.6 s |
-| Hold ground | 15% a second | up to 3 s | 2000 | as long as you held |
-| Dash | 20% | 0.28 s | 1 | 0.6 s |
-| Lift | nothing until it catches, then 25% and 25% a second | until you press again, or run out of stamina while carrying | 0.5 during the attempt | 1.5 s |
+| Move | Time | Grip meanwhile | Wait afterwards |
+|---|---|---|---|
+| Walk into the rival | any | 2, but only against a charge or a dash | none |
+| Store strength | up to 1.2 s | 0.8 | 1 s if held too long |
+| Charge | 0.38 to 0.64 s | 2 to 10 | 0.6 s |
+| Hold ground | up to 3 s | 2000 | as long as you held |
+| Dash | 0.28 s | 1 | 0.6 s |
 
 The wait is the time before the same move can be used again.
 
@@ -54,8 +53,9 @@ The wait is the time before the same move can be used again.
 
 1. Each beetle's shell, head, horns and jaws are covered with invisible capsules that move with the body. Legs do not collide. F shows the shapes.
 2. The simulation runs 120 times a second. When capsules overlap, both beetles are moved apart.
-3. The beetle with less grip moves more. With grips of 1 and 2, the first moves twice as far as the second.
-4. An off-center hit also turns the beetles.
+3. Walking, sidestepping or backing into the rival does not push it. Whoever walks in is stopped, and two beetles that walk into each other both stop. Turning into the rival only stops the turn.
+4. Only a charge, or a dash toward the rival, can push. Then the beetle with less grip moves more: with grips of 1 and 2, the first moves twice as far as the second.
+5. An off-center hit also turns the beetles.
 
 | Situation | Grip |
 |---|---|
@@ -64,18 +64,13 @@ The wait is the time before the same move can be used again.
 | Storing strength | 0.8 |
 | Charging | 2 (no strength) to 10 (full strength) |
 | Holding ground | 2000 |
-| Trying a lift, or stuck after a miss | 0.5 |
-| Lifted | none, the carrier moves it |
-| Tired | 1, even while walking into the rival |
 
 Pushing at an angle gives less extra grip than pushing straight ahead.
 
 ## Which move cancels which
 
-- Dashing, lifting and holding ground all give up stored strength.
+- Dashing and holding ground both give up stored strength.
 - Holding ground also stops a charge during its swing, but not once the beetle has left the ground.
-- During a lift attempt or while carrying, a beetle can only walk, turn and stop the lift. While stuck after a miss or lifted, it can do nothing.
-- Running out of stamina loses stored strength, and ends holding ground and carrying.
 - After stored strength is lost, release the button before storing again.
 
 ## Charge
@@ -88,82 +83,20 @@ The direction is fixed at take-off, so a dash or sidestep can avoid it. No other
 
 ## Hold ground
 
-The beetle drops low, pulls its legs in, and cannot walk or turn. A full charge barely moves it, and lifts fail against it. The wait before holding again equals the time held: hold for 1 second, wait 1 second. Release the button before holding again.
+The beetle drops low, pulls its legs in, and cannot walk or turn. A full charge barely moves it. The wait before holding again equals the time held: hold for 1 second, wait 1 second. Release the button before holding again.
 
 ## Dash and sidestep
 
 - A dash moves 1 unit in 0.28 seconds. Dashing gives up any stored strength.
-- A sidestep moves at 0.75 units a second. Walking is about 0.9. Sidestepping costs no stamina.
-
-## Lift
-
-One press starts a lift and a second press stops it. An attempt has no time limit and costs no stamina, though none returns during it either. Stamina only drains once the rival is caught: the catch costs 25%, and carrying 25% a second, so a full bar carries for 3 seconds. A lift cannot start with 25% or less.
-
-1. **Lower:** the head drops for 0.35 seconds while the body lunges. This is the warning for the rival. A second press does nothing yet.
-2. **Reach:** from then on the lift can catch at any moment. For the first 0.2 seconds the beetle finishes its lunge and snaps. After that you can walk at 70% speed and turn at 49% speed with the head down.
-   - Unicorn beetle: the front of its horn must be under one of the rival's body plates.
-   - Golden beetle: it has no horn, so the front edge of its head must be under a plate instead. Its lunge is longer, 0.95 units against 0.8 for the unicorn beetle, to make up for the shorter reach.
-   - Hercules beetle: the horn on its head must be under a plate, where it turns up. The long horn above it only pushes. Its lunge is 0.8 units.
-   - Christmas beetle: it has no horn either and uses the front edge of its head, with a lunge of 0.85 units.
-   - Stag beetle: both jaws must touch the rival's body plates, or the golden beetle's head, at the same moment. The jaws open again after a miss and close by themselves when the rival comes between them.
-   - Cyclommatus beetle: it grabs with both jaws like the stag beetle. They are so long that it hardly lunges, 0.05 units.
-3. **Carry:** a caught rival hangs in the air and cannot act. You walk and turn at the same reduced speeds.
-4. **Drop:** when you press again or run out of stamina, the rival falls 0.3 units ahead and lands on its feet.
-
-| How it ends | What follows |
-|---|---|
-| Second press while carrying | The rival drops. Next lift after 1.5 seconds. |
-| Stamina reaches 0 while carrying | The same, and you are tired. |
-| Second press without a catch | Stuck for 0.8 seconds with a grip of 0.5. Next lift 1.5 seconds after that. |
-| Both beetles catch each other at the same moment | Both miss. |
-
-Carrying the rival over the edge of the ring wins the round.
-
-The jaws of the Cyclommatus beetle keep most rivals 2.2 to 2.7 units away, farther than other beetles stand from each other. A rival with a shorter reach has to walk in with its head down to lift it.
-
-## Stamina
-
-The green bar over each beetle shows stamina, from 0 to 100%. The bar above it shows stored strength.
-
-**What costs stamina**
-
-| Action | Cost | Notes |
-|---|---|---|
-| Walk or sidestep freely | none | |
-| Dash | 20% | |
-| Lift attempt | none | needs more than 25% to start |
-| Catch the rival with a lift | 25% | |
-| Carry | 25% a second | until it ends |
-| Store strength | up to 30% | builds with the strength; the charge itself is free |
-| Hold ground | 15% a second | |
-| Push against the rival | up to 12% a second | full cost when stopped completely, none at half walking speed or more |
-| Be pushed back | 15% for each unit of distance | not while backing away, dashing, storing strength, trying a lift or holding ground |
-
-Other moves can start with less stamina than they cost. They then use everything that is left.
-
-**How it returns**, starting 0.5 seconds after the last cost
-
-| State | Return |
-|---|---|
-| Standing | 25% a second |
-| Walking or sidestepping | 12% a second |
-| Any other move, carrying or lifted | none |
-
-**When it runs out**
-
-| Stamina | Effect |
-|---|---|
-| Reaches 0 | The beetle is **tired**: it can only walk and sidestep, without extra grip. Contact does not drain it. |
-| Back at 30% | All moves work again. |
+- A sidestep moves at 0.75 units a second. Walking is about 0.9.
 
 ## What beats what
 
 | Move | Good against | Weak against |
 |---|---|---|
 | Charge | standing, walking, storing | hold ground, dash or sidestep |
-| Hold ground | charge, lift | waiting it out (3 s limit and stamina) |
-| Lift | standing, storing | hold ground, moving out of reach |
-| Dash, sidestep | charge, lift | running out of stamina (dash only) |
+| Hold ground | charge | waiting it out (3 s limit) |
+| Dash, sidestep | charge | the 0.6 s wait between dashes |
 
 ## The computer rival
 
@@ -171,13 +104,11 @@ It follows the same rules and limits as you. It:
 
 - waits 0.8 seconds at the start of a round
 - alternates between pushing, backing off and circling to your side
-- stores strength when lined up within 3 units and above 40% stamina, and releases it at 35% to 90%. It waits while you hold ground, but releases before the hold breaks
-- lifts when lined up within 2.15 units (2.65 when either beetle is a Cyclommatus) and above 30% stamina, most often above 60% or while you store strength, and never while you hold ground
-- follows you with its head down when a lift does not catch at once, and stops when you get away, hold ground, or are still not caught after 3 seconds
-- notices within 3 units when you store more than 25% strength, charge or lift, and holds ground against about 40% of these after a delay of 0.12 to 0.5 seconds
+- stores strength when lined up within 3 units, and releases it at 35% to 90%. It waits while you hold ground, but releases before the hold breaks
+- notices within 3 units when you store more than 25% strength or charge, and holds ground against about 40% of these after a delay of 0.2 to 0.5 seconds
+- releases a charge early, or does not start one, when a stronger leap could carry it out of the ring
+- backs off when its horn or jaws are caught on your side, and steps back inside when it is within 0.25 units of the edge
 - dashes aside from about 40% of charges that have not landed yet
-- rests below 10% stamina until it is back at 60%, unless you are pushing it
-- carries you toward the nearest edge after a lift, and puts you down below 30% stamina if it cannot get there
 
 ## Online
 
@@ -192,7 +123,7 @@ The room creator's browser runs the fight. The guest sends controls and draws th
 
 | File | Holds |
 |---|---|
-| duel.js | rules, numbers, moves, stamina, pushing, computer rival |
+| duel.js | rules, numbers, moves, pushing, computer rival |
 | contact.js | capsule shapes and overlap detection |
 | gait.js, neck.js | walking, body posture, head and jaws |
 | fight.js, index.html | drawing, camera, controls, on-screen status |

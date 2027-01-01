@@ -11,19 +11,18 @@ const allSpecies = Object.keys(necks)
 const [part, parts] = (process.argv[2] || '1/1').split('/').map(Number)
 assert(part >= 1 && part <= parts, 'Give a part such as 1/3')
 const pairs = allSpecies.flatMap(host => allSpecies.filter(guest => guest !== host).map(guest => [host, guest]))
-let totalLifted = 0
 for (const species of pairs.filter((pair, i) => i % parts === part - 1)) {
-  // A guest who sends controls fights the host. It starts a lift every 500 steps and stops it 180 steps later.
+  // A guest who sends controls fights the host.
   // Halfway through it stops walking, so the host can win a round. The guest's copy must match the host's fight.
   const duel = new Duel(ground, species), copy = new Duel(ground, species)
   duel.opponent.think = () => assert.fail('The computer must not play for a guest')
   const remote = new RemoteControls()
-  let worst = 0, largest = 0, order = 0, dashes = 0, liftedSnapshots = 0
+  let worst = 0, largest = 0, order = 0, dashes = 0
   for (let i = 0; i < 14400; i++) {
     const [host, guest] = duel.fighters
     if (i % 2 === 0) remote.receive(wire({
       order: ++order, round: 1, dashes: i % 700 === 0 ? ++dashes : dashes, drops: 0, dash: [1, 0], drive: i < 7200 ? 1 : 0, turn: 0,
-      heading: headingTo(guest.walker.p, host.walker.p), windup: guest.windup < .8, lifts: Math.floor(i / 500) + Math.floor((i + 320) / 500), defend: i % 1500 > 1300,
+      heading: headingTo(guest.walker.p, host.walker.p), windup: guest.windup < .8, defend: i % 1500 > 1300,
       look: {lift: Math.sin(i / 50), turn: .5, jaw: 1}
     }), i)
     duel.step(1/120, {drive: 1, turn: 0, heading: headingTo(host.walker.p, guest.walker.p), look: {lift: -1, turn: 0, jaw: 0}, windup: host.windup < .5}, remote.next(guest, 1))
@@ -33,21 +32,17 @@ for (const species of pairs.filter((pair, i) => i % parts === part - 1)) {
     duel.fighters.forEach((fighter, k) => {
       const mirror = copy.fighters[k]
       placeFighter(mirror, snapshot.fighters[k], snapshot.fighters[k], 0)
-      if (fighter.lifted) liftedSnapshots++
-      assert(mirror.defending === fighter.defending && mirror.lifted === fighter.lifted && Boolean(mirror.tired) === fighter.tired && Math.abs(mirror.stamina - fighter.stamina) < 1e-3 && Math.abs(mirror.windup - fighter.windup) < 1e-3)
+      assert(mirror.defending === fighter.defending && Math.abs(mirror.windup - fighter.windup) < 1e-3)
       worst = Math.max(worst, mirror.walker.p.distanceTo(fighter.walker.p))
       mirror.walker.legs.forEach((leg, j) => {
         for (const part of ['hip', 'joint', 'ankle', 'foot']) worst = Math.max(worst, leg[part].distanceTo(fighter.walker.legs[j][part]))
       })
     })
   }
-  console.log({species: species.join('-'), score: duel.score.join('-'), worst: worst.toFixed(4), largest, liftedSnapshots})
-  totalLifted += liftedSnapshots
+  console.log({species: species.join('-'), score: duel.score.join('-'), worst: worst.toFixed(4), largest})
   assert(duel.score[0] + duel.score[1] > 0)
   assert(worst < .01 && largest < 4000)
 }
-// The guest's fixed timing does not catch every host, but some of them have to end up in the air.
-assert(totalLifted > 0)
 
 {
   // Snapshots that arrive late, twice or in the wrong order still play forward, and rounds do not blend.
@@ -66,10 +61,10 @@ assert(totalLifted > 0)
   // One press gives one dash, a lost message does not lose it, and bad numbers do no harm.
   const remote = new RemoteControls(), fighter = {windup: .5}
   assert(remote.next(fighter, 1).drive === 0)
-  remote.receive({order: 2, round: 1, dashes: 1, lifts: 1, drops: 0, dash: [-1, 0], windup: true}, 0)
+  remote.receive({order: 2, round: 1, dashes: 1, drops: 0, dash: [-1, 0], windup: true}, 0)
   const pressed = remote.next(fighter, 1), later = remote.next(fighter, 1)
   assert.deepEqual(pressed.dash, [-1, 0])
-  assert(pressed.lift === true && later.lift === false && later.dash === false && fighter.windup === .5)
+  assert(later.dash === false && fighter.windup === .5)
   remote.receive({order: 1, round: 1, dashes: 0}, 0)
   assert(remote.next(fighter, 1).windup === true)
   remote.receive({order: 3, round: 1, dashes: 1, drops: 1, drive: 1e9, heading: null, turn: 'x', look: 5, dash: 'no'}, 0)

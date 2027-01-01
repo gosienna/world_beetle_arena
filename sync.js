@@ -4,21 +4,21 @@
 const syncRig = typeof module === 'undefined' ? {neckAngles, neckPoint} : require('./neck.js')
 
 // Raise this when the messages or the fight rules change, so an old open page cannot join a new one.
-const syncVersion = 6
+const syncVersion = 10
 // The guest draws this many milliseconds behind the newest snapshot, to smooth out uneven arrival.
 const playbackDelay = 50
 
 const walkerFields = ['yaw', 'lift', 'turn', 'jaw']
-const statusFields = ['windup', 'charge', 'strength', 'broken', 'recovery', 'held', 'holdWait', 'dash', 'dashWait', 'attack', 'stuck', 'liftWait', 'carry', 'stamina', 'tired']
+const statusFields = ['windup', 'charge', 'strength', 'broken', 'recovery', 'held', 'holdWait', 'dash', 'dashWait']
 const round4 = value => Math.round(value * 1e4) / 1e4
 
-function packFighter({walker, defending, lifted, ...status}) {
+function packFighter({walker, defending, ...status}) {
   return {
     body: [...walker.p.toArray(), ...walkerFields.map(name => walker[name])].map(round4),
     tilt: walker.q.toArray().map(round4),
     feet: walker.legs.flatMap(leg => [...leg.foot.toArray(), leg.heading]).map(round4),
     status: statusFields.map(name => round4(status[name])),
-    defending, lifted
+    defending
   }
 }
 
@@ -39,7 +39,6 @@ function placeFighter(fighter, from, to, share) {
   walker.solve()
   statusFields.forEach((name, i) => fighter[name] = from.status[i])
   fighter.defending = from.defending
-  fighter.lifted = from.lifted
 }
 
 // `round` counts the rounds and restarts of this connection. Poses are never blended from one into the next.
@@ -84,7 +83,7 @@ class RemoteControls {
   constructor() {
     this.latest = null
     this.lastArrival = 0
-    this.dashes = this.lifts = this.drops = 0
+    this.dashes = this.drops = 0
   }
 
   // Messages come from someone else's computer, so take only numbers in range from them.
@@ -96,7 +95,7 @@ class RemoteControls {
     this.lastArrival = now
     const look = message.look || {}
     this.latest = {
-      order, round: count(message.round), dashes: count(message.dashes), lifts: count(message.lifts), drops: count(message.drops),
+      order, round: count(message.round), dashes: count(message.dashes), drops: count(message.drops),
       dash: [0, 1].map(i => limit(message.dash?.[i], 1)),
       controls: {
         drive: limit(message.drive, 1), turn: limit(message.turn, 1), strafe: limit(message.strafe, 1), heading: limit(message.heading, 1e4),
@@ -112,12 +111,10 @@ class RemoteControls {
     if (!latest) return restControls()
     const dash = latest.dashes > this.dashes && latest.round === round && latest.dash
     this.dashes = latest.dashes
-    const lift = latest.lifts > this.lifts && latest.round === round
-    this.lifts = latest.lifts
     // The guest's window lost focus. That is not a release, so it must not launch a charge.
     if (latest.drops > this.drops) fighter.windup = 0
     this.drops = latest.drops
-    return latest.round === round ? {...latest.controls, dash, lift} : restControls()
+    return latest.round === round ? {...latest.controls, dash} : restControls()
   }
 }
 if (typeof module !== 'undefined') module.exports = {syncVersion, playbackDelay, packDuel, placeFighter, Playback, RemoteControls}

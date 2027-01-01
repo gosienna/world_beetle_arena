@@ -167,8 +167,6 @@ class Walker{
   this.tuck = 1
   // How far the body has moved forward over its feet. The feet stay around the point it left.
   this.sway = 0
-  // Turning speed, as a share of the usual one.
-  this.agility = 1
   // Keeps the feet where they are. A step that has already begun still lands.
   this.planted = false
   // World velocity added by outside pushes. The feet plan for it, and whoever pushes moves the body.
@@ -177,8 +175,6 @@ class Walker{
   this.group=0;this.phase=0;this.walking=false
   // Requested and current head movement, each from -1 to 1.
   this.look={lift:0,turn:0,jaw:0};this.lift=this.turn=this.jaw=0
-  // How many times faster than usual the head and jaws move.
-  this.neckPace=1
   this.neck=neckRig.necks[species];this.neckAngles=neckRig.neckAngles(0,0)
   this.legs=[]
   for(const side of [-1,1])for(const row of [-1,0,1]){
@@ -240,7 +236,7 @@ class Walker{
  }
  // Ease the head and prothorax toward the requested pose and carry the front hips along.
  moveNeck(dt){
-  const ease=1-Math.exp(-neckRig.neckSpeed*this.neckPace*dt)
+  const ease=1-Math.exp(-neckRig.neckSpeed*dt)
   this.turn+=(this.look.turn-this.turn)*ease
   this.jaw+=((this.look.jaw||0)-this.jaw)*ease
   let target=this.look.lift
@@ -278,14 +274,14 @@ class Walker{
   // Take the shorter arc and pivot before advancing on sharp turns.
   const delta=heading-this.yaw
   const error=Math.atan2(Math.sin(delta),Math.cos(delta))
-  const steer=turn+(6*error-.55*(this.spin/this.agility-turn*Walker.turnRate))/Walker.turnRate
+  const steer=turn+(6*error-.55*(this.spin-turn*Walker.turnRate))/Walker.turnRate
   const drive=pace*THREE.MathUtils.smoothstep(Math.cos(error),.87,1)
   this.tick(dt,drive,THREE.MathUtils.clamp(steer,-1,1))
  }
  tick(dt,drive,turn){
   this.p.y -= this.bodyLift
   this.speed+=(drive*this.topSpeed-this.speed)*(1-Math.exp(-12*dt))
-  this.spin+=(turn*Walker.turnRate*this.agility-this.spin)*(1-Math.exp(-14*dt))
+  this.spin+=(turn*Walker.turnRate-this.spin)*(1-Math.exp(-14*dt))
   this.yaw+=this.spin*dt
   this.p.x=THREE.MathUtils.clamp(this.p.x-Math.sin(this.yaw)*this.speed*dt,-14.5,14.5)
   this.p.z=THREE.MathUtils.clamp(this.p.z-Math.cos(this.yaw)*this.speed*dt,-14.5,14.5)

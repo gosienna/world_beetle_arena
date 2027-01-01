@@ -136,19 +136,13 @@ const cues = [0, 1].map(() => {
   }
   strip(0x102317, .92, 3).scale.set(.86, .11, 1)
   const fill = strip(0xffb52e, 1, 4)
-  // Stamina has its own bar, which always shows.
-  const energy = new THREE.Group()
-  const back = strip(0x102317, .92, 3), left = strip(0x7be05a, 1, 4)
-  back.scale.set(.86, .09, 1)
-  energy.add(back, left)
-  scene.add(energy)
   const guard = new THREE.Mesh(new THREE.TorusGeometry(1.15, .022, 8, 64), new THREE.MeshBasicMaterial({color: 0x7fe9ff, transparent: true, opacity: .77}))
   scene.add(bar, guard)
-  return {bar, fill, guard, energy, left}
+  return {bar, fill, guard}
 })
 function drawCues() {
   duel.fighters.forEach((fighter, i) => {
-    const {bar, fill, guard, energy, left} = cues[i], {walker, windup, charge, strength, broken} = fighter
+    const {bar, fill, guard} = cues[i], {walker, windup, charge, strength, broken} = fighter
     const full = THREE.MathUtils.lerp(...duelRules.chargeTime, strength)
     const level = charge > 0 ? strength * charge / full : broken > 0 ? 1 : windup
     // A broken charge blinks out.
@@ -159,13 +153,6 @@ function drawCues() {
     fill.scale.set(Math.max(.001, .8 * level), .06, 1)
     fill.position.x = -.4 + .4 * level
     fill.material.color.setHex(charge > 0 || broken > 0 || windup > .85 ? 0xff5a2e : 0xffb52e)
-    const {stamina, tired} = fighter
-    energy.position.copy(walker.p).y += .76
-    energy.quaternion.copy(camera.quaternion)
-    energy.scale.setScalar(.65)
-    left.scale.set(Math.max(.001, .8 * stamina), .045, 1)
-    left.position.x = -.4 + .4 * stamina
-    left.material.color.setHex(tired ? 0xff5a2e : stamina < .3 ? 0xffb52e : 0x7be05a)
     // The ring blinks during the last second.
     const remaining = duelRules.hold.time - fighter.held
     guard.visible = fighter.defending && (remaining > 1 || Math.floor(remaining * 10) % 2 === 0)
@@ -178,28 +165,28 @@ function drawCues() {
 const element = id => document.getElementById(id)
 const beetleChoice = element('beetle'), rivalChoice = element('rival')
 const keys = new Set()
-// Two ways to play. With the mouse, its buttons charge, lift and hold ground. With only the keyboard, A, S and D do, the arrow
+// Two ways to play. With the mouse, its buttons charge and hold ground. With only the keyboard, A and D do, the arrow
 // keys walk and I, J, K and L move the head. The lists go up, left, down, right.
 const schemes = {
   mouse: {
     title: 'Controls: keyboard and mouse', charge: 'left mouse',
     move: ['KeyW', 'KeyA', 'KeyS', 'KeyD'], look: ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'],
     sideKeys: 'D　Toward the rival　 ·　 A　Back away　 ·　 W S　Sidestep', fixedKeys: 'W A S D　Move',
-    moveKeys: 'Left mouse　Hold, then release to charge　 ·　 Right mouse　Hold ground　 ·　 Press wheel or E　Lift, again to stop　 ·　 Space　Dash with W A S D　 ·　 ↑ ↓　Head lift / lower　 ·　 ← →　Head turn'
+    moveKeys: 'Left mouse　Hold, then release to charge　 ·　 Right mouse　Hold ground　 ·　 Space　Dash with W A S D　 ·　 ↑ ↓　Head lift / lower　 ·　 ← →　Head turn'
   },
   keyboard: {
     title: 'Controls: keyboard only', charge: 'A',
     move: ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], look: ['KeyI', 'KeyJ', 'KeyK', 'KeyL'],
     sideKeys: '→　Toward the rival　 ·　 ←　Back away　 ·　 ↑ ↓　Sidestep', fixedKeys: 'Arrow keys　Move',
-    moveKeys: 'A　Hold, then release to charge　 ·　 D　Hold ground　 ·　 S or E　Lift, again to stop　 ·　 Space　Dash with the arrow keys　 ·　 I K　Head lift / lower　 ·　 J L　Head turn'
+    moveKeys: 'A　Hold, then release to charge　 ·　 D　Hold ground　 ·　 Space　Dash with the arrow keys　 ·　 I K　Head lift / lower　 ·　 J L　Head turn'
   }
 }
-let scheme = schemes.mouse
+let scheme = schemes.keyboard
 // `mode` is 'solo' against the computer, 'host' for the player who opened the room and 'guest' for the one who joined.
 // `me` is the fighter this player controls.
 let mode = 'solo', me = 0, remote, playback, sent, lastSent = 0, rounds = 0
-const view = {settled: false, fixed: false}
-let duel, charging = false, holding = false, dashing = false, lifting = false, slow = false
+const view = {settled: false, fixed: true}
+let duel, charging = false, holding = false, dashing = false, slow = false
 // In practice the rival stands still, so moves can be tried in peace.
 let practice = false
 // Closer or farther than the camera would stand by itself, set with the mouse wheel.
@@ -226,10 +213,10 @@ function setPractice(on) {
 // Each player picks their own view, also online.
 function switchView() {
   view.fixed = !view.fixed
-  element('view').textContent = view.fixed ? 'View: fixed angle' : 'View: from the side'
   showKeys()
 }
 function showKeys() {
+  element('view').textContent = view.fixed ? 'View: fixed angle' : 'View: from the side'
   element('controls').textContent = scheme.title
   element('walk-keys').textContent = view.fixed ? scheme.fixedKeys : scheme.sideKeys
   element('move-keys').textContent = scheme.moveKeys
@@ -266,12 +253,12 @@ restart()
 function play(newMode) {
   mode = newMode
   me = mode === 'guest' ? 1 : 0
-  slow = dashing = lifting = false
+  slow = dashing = false
   rounds = 0
   remote = new RemoteControls()
   playback = new Playback()
   remote.lastArrival = playback.lastArrival = performance.now()
-  sent = {order: 0, dashes: 0, lifts: 0, drops: 0, dash: [0, 1]}
+  sent = {order: 0, dashes: 0, drops: 0, dash: [0, 1]}
   // The room creator picks the beetles.
   beetleChoice.disabled = rivalChoice.disabled = mode === 'guest'
   element('solo-keys').hidden = element('practice').hidden = mode !== 'solo'
@@ -355,11 +342,9 @@ onkeydown = e => {
   keys.add(e.code)
   if (e.repeat) return
   if (e.code === 'Space') dashing = true
-  if (e.code === 'KeyE') lifting = true
   // Leave browser shortcuts such as Command+S alone.
   if (scheme === schemes.keyboard && !e.metaKey && !e.ctrlKey) {
     if (e.code === 'KeyA') charging = true
-    if (e.code === 'KeyS') lifting = true
     if (e.code === 'KeyD') holding = true
   }
   if (e.code === 'KeyF') contactView.visible = !contactView.visible
@@ -388,16 +373,13 @@ function letGo() {
   }
 }
 onblur = letGo
-// The left button charges, the right one holds ground and pressing the wheel lifts. E lifts too, for trackpads.
+// The left button charges and the right one holds ground.
 // Mouse events report each button, even while another is down. On a Mac, Control with a click counts as the right button.
 let holdButton = 2
 onmousedown = e => {
   if (e.target.closest?.('a, select, input, button')) return
-  if (e.button === 1) {
-    // Keep the browser from starting its own scrolling.
-    e.preventDefault()
-    if (scheme === schemes.mouse) lifting = true
-  }
+  // Keep the browser from starting its own scrolling when the wheel is pressed.
+  if (e.button === 1) e.preventDefault()
   if (scheme !== schemes.mouse) return
   if (e.button === 2 || e.button === 0 && e.ctrlKey) {
     holding = true
@@ -419,20 +401,17 @@ function pressedHeading() {
   const [upKey, leftKey, downKey, rightKey] = scheme.move
   const right = held(rightKey, leftKey), up = held(upKey, downKey)
   if (!right && !up) return null
-  const {walker, carry} = duel.fighters[me]
-  // A carried rival turns along, so go by the beetle's own heading instead of chasing it.
-  const toRival = carry ? walker.yaw : headingTo(walker.p, duel.fighters[1 - me].walker.p)
+  const {walker} = duel.fighters[me]
+  const toRival = headingTo(walker.p, duel.fighters[1 - me].walker.p)
   const intoPicture = view.fixed ? me * Math.PI : toRival + Math.PI / 2
   return intoPicture - Math.atan2(right, up)
 }
 function walkControls() {
-  const {walker, carry} = duel.fighters[me], pressed = pressedHeading()
-  const facing = carry ? walker.yaw : headingTo(walker.p, duel.fighters[1 - me].walker.p)
+  const {walker} = duel.fighters[me], pressed = pressedHeading()
+  const facing = headingTo(walker.p, duel.fighters[1 - me].walker.p)
   const still = {drive: 0, turn: 0, strafe: 0, heading: facing, aim: true}
   if (pressed === null) return still
   const side = turnBetween(facing, pressed), ahead = Math.cos(side)
-  // With a rival in the air, turn a little at a time while walking, or back straight up.
-  if (carry) return ahead < -.5 ? {...still, drive: -1} : {...still, drive: 1, heading: facing + THREE.MathUtils.clamp(side, -.4, .4)}
   return {...still, drive: Math.abs(ahead) < 1e-6 ? 0 : ahead, strafe: -Math.sin(side)}
 }
 // The pressed direction as the beetle's own [right, forward].
@@ -446,7 +425,7 @@ function controls() {
   const [upKey, leftKey, downKey, rightKey] = scheme.look
   return {
     ...walkControls(),
-    windup: charging, defend: holding, dash: dashing && dashDirection(), lift: lifting,
+    windup: charging, defend: holding, dash: dashing && dashDirection(),
     look: {lift: held(upKey, downKey), turn: held(leftKey, rightKey), jaw: held('KeyQ', 'KeyC')}
   }
 }
@@ -457,7 +436,7 @@ function runFight(dt) {
   const step = 1/120
   while (pending >= step) {
     duel.step(step, controls(), mode === 'host' ? remote.next(duel.fighters[1], rounds) : practice ? restControls() : null)
-    dashing = lifting = false
+    dashing = false
     noticeRound()
     pending -= step
   }
@@ -469,10 +448,6 @@ function followFight(now) {
     dashing = false
     sent.dashes++
     sent.dash = dashDirection()
-  }
-  if (lifting) {
-    lifting = false
-    sent.lifts++
   }
   const pair = playback.at(now)
   if (!pair) return
@@ -561,14 +536,6 @@ function frame(now) {
   element('charge').textContent = broken > 0 ? 'Charge broke' : charge > 0 ? 'Charging' : windup ? 'Strength ' + Math.round(windup * 100) + '%' : recovery > 0 ? 'Catching breath' : `Hold ${scheme.charge} to charge`
   element('hold').textContent = defending ? 'Holding ground · ' + (duelRules.hold.time - heldTime).toFixed(1) + ' s' : holdWait > 0 ? 'Hold ready in ' + holdWait.toFixed(1) + ' s' : 'Hold ready'
   element('dash').textContent = dashWait > 0 ? 'Dash recovering' : 'Dash ready'
-  const {stamina, tired} = duel.fighters[me]
-  element('stamina').textContent = tired ? 'Out of stamina · walk only' : 'Stamina ' + Math.round(stamina * 100) + '%'
-  element('stamina').classList.toggle('tired', Boolean(tired))
-  // Nothing else is ready while the beetle is tired.
-  for (const id of ['charge', 'hold', 'dash']) element(id).hidden = Boolean(tired)
-  element('lift').hidden = Boolean(tired) && !duel.fighters[me].carry && !duel.fighters[me].lifted
-  const {attack, stuck, liftWait, carry, lifted} = duel.fighters[me]
-  element('lift').textContent = lifted ? 'Lifted, no grip' : carry > 0 ? 'Carrying your rival · lift again to drop' : attack > 0 ? 'Lifting · lift again to stop' : stuck > 0 ? 'Missed the lift' : liftWait > 0 ? 'Lift ready in ' + liftWait.toFixed(1) + ' s' : stamina <= duelRules.stamina.lift ? 'Not enough stamina to lift' : 'Lift ready'
   element('banner').textContent = waiting ? 'Waiting for the other player' : duel.winner === null ? '' : duel.winner === me ? 'You win the round' : 'Your rival wins the round'
   element('status').textContent = [practice && 'Practice · the rival stands still', slow && '0.22×', contactView.visible && 'Touching parts · ' + duel.contacts.length].filter(Boolean).join('　')
   renderer.render(scene, camera)
