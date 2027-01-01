@@ -7,7 +7,7 @@ Distances are in scene units. A beetle is about 2 units long. Grip has no unit: 
 ## In short
 
 - Push the rival out of the ring to win the round.
-- Walking into the rival does not move it. Only charges and dashes push, and then the one with more grip moves less.
+- Walking into the rival does not move it. Only charges push, and then the one with more grip moves less.
 - Charge beats a rival that stands, walks or stores strength, and holding ground beats charge. Dashing and sidestepping avoid charges.
 
 ## Goal
@@ -41,7 +41,7 @@ The game starts in the fixed-angle view. V, or the view button, switches.
 
 | Move | Time | Grip meanwhile | Wait afterwards |
 |---|---|---|---|
-| Walk into the rival | any | 2, but only against a charge or a dash | none |
+| Walk into the rival | any | 2, but only against a charge | none |
 | Store strength | up to 1.2 s | 0.8 | 1 s if held too long |
 | Charge | 0.38 to 0.64 s | 2 to 10 | 0.6 s |
 | Hold ground | up to 3 s | 2000 | as long as you held |
@@ -53,8 +53,8 @@ The wait is the time before the same move can be used again.
 
 1. Each beetle's shell, head, horns and jaws are covered with invisible capsules that move with the body. Legs do not collide. F shows the shapes.
 2. The simulation runs 120 times a second. When capsules overlap, both beetles are moved apart.
-3. Walking, sidestepping or backing into the rival does not push it. Whoever walks in is stopped, and two beetles that walk into each other both stop. Turning into the rival only stops the turn.
-4. Only a charge, or a dash toward the rival, can push. Then the beetle with less grip moves more: with grips of 1 and 2, the first moves twice as far as the second.
+3. Walking, sidestepping, backing or dashing into the rival does not push it. Whoever moves in is stopped, and two beetles that walk into each other both stop. Turning into the rival only stops the turn.
+4. Only a charge can push. Then the beetle with less grip moves more: with grips of 1 and 2, the first moves twice as far as the second.
 5. An off-center hit also turns the beetles.
 
 | Situation | Grip |
@@ -87,7 +87,7 @@ The beetle drops low, pulls its legs in, and cannot walk or turn. A full charge 
 
 ## Dash and sidestep
 
-- A dash moves 1 unit in 0.28 seconds. Dashing gives up any stored strength.
+- A dash moves 1 unit in 0.28 seconds. Dashing gives up any stored strength, and stops at the rival without pushing it.
 - A sidestep moves at 0.75 units a second. Walking is about 0.9.
 
 ## What beats what

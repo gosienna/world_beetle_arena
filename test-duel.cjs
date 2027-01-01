@@ -63,9 +63,9 @@ if (checkMoves) for (const species of pairs) {
   console.log(species.join('-'), JSON.stringify(results, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v))
   const clash = contest({held: full, rival: {defend: true}})
   console.log('overlap after charging a defender', clash.depth.toFixed(3), 'advance', clash.gain.toFixed(2))
-  // Walking into a beetle does not move it, whatever it does meanwhile and however long it lasts.
+  // Walking or dashing into a beetle does not move it, however long it lasts.
   assert(Math.abs(results.standing) < .03 && Math.abs(results.pushing) < .1)
-  for (const [name, rival] of Object.entries({ahead: {drive: 1}, slanted: {drive: .8, aim: true, strafe: .6}})) {
+  for (const [name, rival] of Object.entries({ahead: {drive: 1}, slanted: {drive: .8, aim: true, strafe: .6}, dashing: {drive: 1, dash: [0, 1]}})) {
     const duel = new Duel(() => 0, species), {walker} = duel.fighters[0]
     duel.opponent.think = () => ({turn: 0, heading: headingTo(duel.fighters[1].walker.p, walker.p), look: still, ...rival})
     const start = walker.p.clone()

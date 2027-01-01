@@ -34,14 +34,14 @@ const duelRules = {
   dash: {distance: 1, time: .28, wait: .6},
   // Speed of a sidestep, which keeps the beetle facing the same way.
   sidestep: .75,
-  // Walking cannot push the other beetle. This is how much more easily the one that walks or turns into the other gives way, for each unit of its speed.
+  // Walking and dashing cannot push the other beetle. This is how much more easily the one that walks, dashes or turns into the other gives way, for each unit of its speed.
   yield: 2000,
-  // Against a charge or a dash, grip decides who moves. Grip while standing, while storing strength, extra grip while walking into the opponent, extra at no and at full charge strength,
+  // Against a charge, grip decides who moves. Grip while standing, while storing strength, extra grip while walking into the opponent, extra at no and at full charge strength,
   // and grip while defending. A full charge barely moves a defender.
   grip: {stand: 1, store: .8, push: 1, charge: [1, 9], defend: 2000},
   // Resistance to being twisted, relative to being shoved.
   inertia: 1,
-  // Fastest correction per second, so a deep overlap opens smoothly. Without a charge or dash it is lower,
+  // Fastest correction per second, so a deep overlap opens smoothly. Without a charge it is lower,
   // so a horn that catches does not throw anyone.
   maxPush: 7,
   maxEase: 3,
@@ -301,19 +301,23 @@ class Duel {
     return Math.max(0, forward(walker).dot(direction) * walker.speed + ownVelocity.dot(direction))
   }
 
-  // How easily contacts slide and turn each beetle, and how fast they may slide it. Only a charge, or a dash toward the other, can push it. Otherwise each gives way by
-  // as much as it moved itself: walking in only stops the walker, and turning into the other only stops the turn.
+  // How easily contacts slide and turn each beetle, and how fast they may slide it. Only a charge can push the other. Otherwise each gives way by
+  // as much as it moved itself: walking or dashing in only stops the one that does, and turning into the other only stops the turn.
   mobility(apart) {
     const toward = [apart.clone().negate(), apart]
-    const speeds = this.fighters.map((f, i) => this.approach(f, toward[i]))
-    const shoved = this.fighters.some((f, i) => f.charge > 0 || f.dash > 0 && speeds[i] > 0)
+    // Just after a dash a little overlap can be left. It is still up to the beetle that dashed to back out.
+    const settling = f => f.dashWait > duelRules.dash.wait - .2 ? .05 : 0
+    const speeds = this.fighters.map((f, i) => Math.max(settling(f), this.approach(f, toward[i])))
+    const shoved = this.fighters.some(f => f.charge > 0)
     return this.fighters.map((f, i) => {
       if (shoved) {
         const ease = 1 / this.gripAgainst(f, toward[i])
         return {slide: ease, turn: ease / duelRules.inertia, fastest: duelRules.maxPush}
       }
       const ease = 1 / (f.defending ? duelRules.grip.defend : 1)
-      return {slide: ease * (1 + duelRules.yield * speeds[i]), turn: ease * (1 + duelRules.yield * Math.abs(f.walker.spin)) / duelRules.inertia, fastest: duelRules.maxEase}
+      return {slide: ease * (1 + duelRules.yield * speeds[i]), turn: ease * (1 + duelRules.yield * Math.abs(f.walker.spin)) / duelRules.inertia,
+        // A dash is faster than that, so it has to be stopped faster too.
+        fastest: duelRules.maxEase + (f.dash > 0 ? speeds[i] : 0)}
     })
   }
 
