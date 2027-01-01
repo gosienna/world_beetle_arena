@@ -293,11 +293,18 @@ if (checkMoves) {
   run(4, {drive: 1})
   console.log('after pushing for 4 seconds', duel.fighters.map(f => f.stamina.toFixed(2)))
   assert(duel.fighters.every(f => f.stamina < .85 && f.stamina > .3))
-  // Being pushed back costs stamina too, and pushing a rival that gives way costs little.
+  // A beetle that does not push loses no stamina, even while it is shoved back. Sidestepping is not pushing either.
+  for (const controls of [{drive: 0}, {drive: 0, strafe: 1}]) {
+    fighter.stamina = rival.stamina = 1
+    const from = fighter.walker.p.z
+    run(.5, controls)
+    assert(fighter.touch && Math.abs(fighter.walker.p.z - from) > .05)
+    near(fighter.stamina, 1)
+  }
   fighter.stamina = rival.stamina = 1
   run(1, {drive: 0})
   console.log('after 1 second of', 'standing', fighter.stamina.toFixed(2), 'pushing', rival.stamina.toFixed(2))
-  assert(fighter.stamina < .97)
+  near(fighter.stamina, 1)
   rivalDrive = -1
   run(1)
   rivalDrive = 0

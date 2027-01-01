@@ -138,7 +138,7 @@ The green bar over each beetle shows stamina, from 0 to 100%. The bar above it s
 | Store strength | up to 30% | builds with the strength; the charge itself is free |
 | Hold ground | 15% a second | |
 | Push against the rival | up to 12% a second | full cost when stopped completely, none at half walking speed or more |
-| Be pushed back | 15% for each unit of distance | not while backing away, dashing, storing strength, trying a lift or holding ground |
+| Be pushed back while walking forward | 15% for each unit of distance | free while standing, sidestepping or backing away, and while dashing, storing strength, trying a lift or holding ground |
 
 Other moves can start with less stamina than they cost. They then use everything that is left.
 
