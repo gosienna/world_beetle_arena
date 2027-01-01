@@ -33,8 +33,8 @@ const duelRules = {
   // A dash covers about half a body length in the pressed direction. Wait is the time before the next one.
   dash: {distance: 1, time: .28, wait: .6},
   // A lift lowers the head for `lower` seconds while the body lunges, then snaps for `snap` seconds. From the snap on it can catch the rival at any moment.
-  // An attempt lasts until the button is pressed again, and carrying also ends when stamina runs out. A carried rival drops `toss` ahead over `fall` seconds.
-  // Stopping without a catch leaves the beetle stuck.
+  // An attempt lasts until the button is pressed again or a rival that holds ground blocks it, and carrying also ends when stamina runs out. A carried rival drops `toss` ahead over `fall` seconds.
+  // Stopping or being blocked without a catch leaves the beetle stuck.
   // Pace and agility are the walking and turning speeds after the snap and while carrying, as shares of the usual ones. Wait is the time after a drop or a miss before the next lift.
   lift: {lower: .35, snap: .2, pace: .7, agility: .49, fall: .25, toss: .3, stuck: .8, wait: 1.5,
     // Lunge distance, and head and jaw requests for each species while lowering and while carrying. Below -1 the head bends past its usual limit.
@@ -399,7 +399,7 @@ class Duel {
     }
   }
 
-  // End a lift that caught nothing.
+  // End a lift that caught nothing or was blocked.
   miss(fighter) {
     const {stuck, wait} = duelRules.lift
     fighter.attack = 0
@@ -407,12 +407,20 @@ class Duel {
     fighter.liftWait = stuck + wait
   }
 
-  // Decide whether lowered horns or jaws have caught the rival. Holding ground always blocks them.
+  // Decide whether lowered horns or jaws have caught the rival. Holding ground blocks them, and ends the
+  // attempt once the beetles touch, so it cannot catch the rival when the hold ends.
   strike(dt) {
     const {lower} = duelRules.lift
     const striking = this.fighters.filter(f => f.attack > lower)
     if (!striking.length) return
     for (const f of this.fighters) duelRig.placeCapsules(f.capsules, f.walker)
+    for (const fighter of striking) {
+      const rival = this.fighters.find(f => f !== fighter)
+      if (!rival.defending) continue
+      // Any touching parts count here, also the horns and jaws that slide past each other during a lift.
+      const apart = fighter.walker.p.clone().sub(rival.walker.p).setY(0).normalize()
+      if (duelRig.findContacts(fighter.capsules, rival.capsules, apart).length || catchPoint(fighter, rival)) return this.miss(fighter)
+    }
     const holds = striking.map(fighter => {
       const rival = this.fighters.find(f => f !== fighter)
       return this.winner !== null || rival.defending || rival.falling ? null : catchPoint(fighter, rival)

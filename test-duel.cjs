@@ -163,7 +163,7 @@ if (checkMoves) for (const species of pairs) {
     rival.walker.p.z = own.walker.p.z - gap
     rival.walker.legs.forEach(leg => leg.foot = rival.walker.goal(leg, 0))
     let time = -1
-    duel.opponent.think = () => ({drive: rivalDrive(time), turn: 0, heading: Math.PI, look: still, defend})
+    duel.opponent.think = () => ({drive: rivalDrive(time), turn: 0, heading: Math.PI, look: still, defend: typeof defend === 'function' ? defend(time) : defend})
     const step = (pressed, drive) => duel.step(1/120, {drive, turn: 0, heading: 0, look: still, lift: pressed})
     for (let i = 0; i < 40; i++) step(false, 0)
     own.stamina = full
@@ -218,15 +218,21 @@ if (checkMoves) for (const species of pairs) {
   assert(waited.caughtAt > 1 && followed.caughtAt > lift.lower + lift.snap)
 
   // Without a catch only a second press ends it, which costs nothing and leaves the beetle stuck.
-  const missed = attempt({gap: 3.6}), stopped = attempt({gap: 3.6, stopAt: 1}), blocked = attempt({gap: 2.1, defend: true, stopAt: 1})
+  const missed = attempt({gap: 3.6}), stopped = attempt({gap: 3.6, stopAt: 1})
   assert(missed.carried === 0 && missed.ended === null && missed.stuck === 0)
-  for (const result of [stopped, blocked]) {
+  // Touching a rival that holds ground ends it too, as soon as the head is down. It must not catch the rival once the hold ends.
+  const blocked = attempt({gap: near, drive: 1, defend: time => time < 2})
+  print('blocked by holding ground', blocked)
+  for (const [result, end] of [[stopped, 1], [blocked, null]]) {
     assert(result.carried === 0)
     // Contact after the stop can cost a little.
-    close(result.left, 1)
-    close(result.ended, 1)
+    if (end) close(result.left, 1)
+    if (end) close(result.ended, end)
+    else assert(result.ended !== null && result.ended < 2)
     close(result.stuck, lift.stuck)
   }
+  // Holding ground out of reach does not end it.
+  assert(attempt({gap: 5, defend: time => time < 2}).ended === null)
   // A press while the head is still going down does nothing.
   assert(attempt({gap: 3.6, stopAt: lift.lower / 2}).ended === null)
   // Too little stamina to pay for a catch.

@@ -89,7 +89,7 @@ The direction is fixed at take-off, so a dash or sidestep can avoid it. No other
 
 ## Hold ground
 
-The beetle drops low, pulls its legs in, and cannot walk or turn. A full charge barely moves it, and lifts fail against it. The wait before holding again equals the time held: hold for 1 second, wait 1 second. Release the button before holding again.
+The beetle drops low, pulls its legs in, and cannot walk or turn. A full charge barely moves it, and lifts fail against it: one that touches it ends at once. The wait before holding again equals the time held: hold for 1 second, wait 1 second. Release the button before holding again.
 
 ## Dash and sidestep
 
@@ -98,7 +98,7 @@ The beetle drops low, pulls its legs in, and cannot walk or turn. A full charge 
 
 ## Lift
 
-One press starts a lift and a second press stops it. An attempt has no time limit and costs no stamina, though none returns during it either. Stamina only drains once the rival is caught: the catch costs 25%, and carrying 25% a second, so a full bar carries for 3 seconds. A lift cannot start with 25% or less.
+One press starts a lift and a second press stops it. Touching a rival that holds ground stops it too. An attempt has no time limit and costs no stamina, though none returns during it either. Stamina only drains once the rival is caught: the catch costs 25%, and carrying 25% a second, so a full bar carries for 3 seconds. A lift cannot start with 25% or less.
 
 1. **Lower:** the head drops for 0.35 seconds while the body lunges. This is the warning for the rival. A second press does nothing yet.
 2. **Reach:** from then on the lift can catch at any moment. For the first 0.2 seconds the beetle finishes its lunge and snaps. After that you can walk at 70% speed and turn at 49% speed with the head down.
@@ -116,6 +116,7 @@ One press starts a lift and a second press stops it. An attempt has no time limi
 | Second press while carrying | The rival drops. Next lift after 1.5 seconds. |
 | Stamina reaches 0 while carrying | The same, and you are tired. |
 | Second press without a catch | Stuck for 0.8 seconds with a grip of 0.5. Next lift 1.5 seconds after that. |
+| The rival holds ground and the beetles touch once the head is down | The same as a second press without a catch. The lift cannot catch the rival when the hold ends. |
 | Both beetles catch each other at the same moment | Both miss. |
 
 Carrying the rival over the edge of the ring wins the round.
