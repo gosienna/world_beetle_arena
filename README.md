@@ -8,7 +8,7 @@ Open index.html in a desktop browser. It draws with WebGPU, or with WebGL 2 wher
 
 The green bar over each beetle is its stamina. A dash costs 20%. A lift costs nothing until it catches the rival: the catch costs 25%, and carrying 25% a second. Storing a charge costs up to 30% as the strength builds. Holding ground costs 15% a second, pushing against a rival that blocks the way up to 12% a second, and being pushed back while walking forward 15% for each unit of distance. A beetle that does not push loses nothing when it is shoved. At 0 the bar turns red and the beetle can only walk, without the extra grip of pushing, until it is back at 30%. Stamina returns half a second after the last move, at 25% a second while standing and 12% while walking.
 
-T toggles slow motion. Practice moves, or P, makes the rival stand still so you can try each move; it is off online. I and K (the up and down arrows) raise and lower the head, J and L (the left and right arrows) turn it, and Q and C open and close the jaws of the stag and Cyclommatus beetles. F shows the contact shapes. The antennae of every beetle move by themselves; `sway` in neck.js sets how far.
+T toggles slow motion. Practice moves, or P, makes the rival stand still so you can try each move; it is off online. I and K (the up and down arrows) raise and lower the head, J and L (the left and right arrows) turn it, and Q and C open and close the jaws of the stag and Cyclommatus beetles. F shows the contact shapes. G, or Tune the fight, opens a panel that changes the numbers of the fight while it runs, such as stamina recovery, grip and lift timing. Changes stay in your browser and do not apply online. The antennae of every beetle move by themselves; `sway` in neck.js sets how far.
 
 ### Playing a friend online
 
@@ -28,6 +28,8 @@ npx esbuild node_modules/three/build/three.webgpu.js --bundle --minify --format=
 ```
 
 ### Files and tests
+
+tuning.js holds the tuning panel; run `node test-tuning.cjs` after adding or removing a number in `duelRules`.
 
 FIGHTING.md lists every move, number and rule of the fight.
 

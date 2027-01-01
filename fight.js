@@ -7,8 +7,11 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65))
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
 onresize = () => {
-  renderer.setSize(innerWidth, innerHeight)
-  camera.aspect = innerWidth / innerHeight
+  // In a wide window the scene makes room for the open tuning panel, so it does not cover the beetles.
+  const beside = innerWidth > 900 && !document.getElementById('tuning').hidden ? 400 : 0, width = innerWidth - beside
+  document.body.style.setProperty('--beside', beside + 'px')
+  renderer.setSize(width, innerHeight)
+  camera.aspect = width / innerHeight
   camera.updateProjectionMatrix()
 }
 onresize()
@@ -28,20 +31,25 @@ const [ringX, ringZ] = duelRules.center
 sun.target.position.set(ringX, Bark.ground(ringX, ringZ), ringZ)
 sun.position.copy(sun.target.position).add(new THREE.Vector3(9, 5, -3))
 
-// A pale band painted on the bark marks the ring.
-{
+// A pale band painted on the bark marks the ring. It is built again when the panel changes the radius.
+const ring = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({color: 0xfff1ad, transparent: true, opacity: .62, side: THREE.DoubleSide}))
+let ringRadius
+function drawRing() {
+  if (ringRadius === duelRules.radius) return
+  ringRadius = duelRules.radius
   const steps = 720, vertices = [], indices = []
   for (let i = 0; i <= steps; i++) for (const edge of [-.035, .035]) {
-    const angle = i / steps * 2 * Math.PI, radius = duelRules.radius + edge
+    const angle = i / steps * 2 * Math.PI, radius = ringRadius + edge
     const x = ringX + radius * Math.cos(angle), z = ringZ + radius * Math.sin(angle)
     vertices.push(x, Bark.ground(x, z) + .025, z)
     if (i < steps && edge < 0) indices.push(2*i, 2*i+2, 2*i+1, 2*i+1, 2*i+2, 2*i+3)
   }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
-  geometry.setIndex(indices)
-  scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({color: 0xfff1ad, transparent: true, opacity: .62, side: THREE.DoubleSide})))
+  ring.geometry.dispose()
+  ring.geometry = new THREE.BufferGeometry()
+  ring.geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
+  ring.geometry.setIndex(indices)
 }
+scene.add(ring)
 
 // Metal and polish show little but reflections, so the golden and Christmas beetles need surroundings: a bright sky, a low sun, dark trees and bark below.
 function createSurroundings() {
@@ -183,6 +191,9 @@ const keys = new Set()
 let mode = 'solo', me = 0, remote, playback, sent, lastSent = 0, rounds = 0
 const view = {settled: false, fixed: false}
 let duel, charging = false, holding = false, dashing = false, lifting = false, slow = false
+// The panel that changes duelRules. It loads saved changes before the first round starts.
+const tuningPanel = createTuningPanel(element('tuning'), element('tune'), {changed: drawRing, opened: onresize})
+drawRing()
 // In practice the rival stands still, so moves can be tried in peace.
 let practice = false
 // Closer or farther than the camera would stand by itself, set with - and =, or the mouse wheel.
@@ -265,6 +276,7 @@ restart()
 function play(newMode) {
   mode = newMode
   me = mode === 'guest' ? 1 : 0
+  tuningPanel.lock(mode !== 'solo')
   slow = dashing = lifting = false
   rounds = 0
   remote = new RemoteControls()
@@ -367,6 +379,7 @@ onkeydown = e => {
   if (e.code === 'KeyT' && mode === 'solo') slow = !slow
   if (e.code === 'KeyV') switchView()
   if (e.code === 'KeyP' && mode === 'solo') setPractice(!practice)
+  if (e.code === 'KeyG') tuningPanel.toggle()
   if (e.code === 'KeyR' && mode !== 'guest') restart()
 }
 onkeyup = e => {

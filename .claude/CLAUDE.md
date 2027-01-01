@@ -17,6 +17,7 @@ Tests are plain Node scripts that use `node:assert`:
 ```bash
 node test.cjs        # walking, legs and neck
 node test-sync.cjs   # online messages
+node test-tuning.cjs # the tuning panel lists every number
 node test-duel.cjs   # contacts, moves and whole simulated fights, over 10 minutes in one process
 ```
 
@@ -44,6 +45,6 @@ for part in moves idle push charge dash lift sidestep mixed; do for own in unico
 
 ## Keep in step
 
-- The tuning numbers are in `duelRules` at the top of `duel.js`. `FIGHTING.md` documents them and every rule, so update it with them. `README.md` also describes the moves and some numbers.
+- The tuning numbers are in `duelRules` at the top of `duel.js`. `FIGHTING.md` documents them and every rule, so update it with them. Each number also needs a row in `tuningGroups` in `tuning.js`; `test-tuning.cjs` fails without it. `README.md` also describes the moves and some numbers.
 - Raise `syncVersion` in `sync.js` whenever messages or fight rules change, so mismatched pages refuse to connect.
 - Scripts in `index.html` have `?v=N` cache markers. Raise a file's number when you change it.

@@ -1,6 +1,6 @@
 # Beetle fight: how it works
 
-This describes the fight in index.html as of 30 December 2026. The numbers come from `duelRules` at the top of duel.js. If you change them there, update this file too.
+This describes the fight in index.html as of 30 December 2026. The numbers come from `duelRules` at the top of duel.js. If you change them there, update this file too. To try other numbers without editing the file, use the tuning panel described at the end.
 
 Distances are in scene units. A beetle is about 2 units long. Grip has no unit: only the ratio between the two beetles matters.
 
@@ -31,7 +31,7 @@ There are two sets of controls. The game starts with the keyboard alone, which i
 | I K, J L | Arrow keys | Lift and lower, or turn the head |
 | Q and C | Q and C | Open and close the jaws of the stag and Cyclommatus beetles |
 | - and = | Scroll, or - and = | Zoom |
-| V, P, T, F, R | V, P, T, F, R | View, practice, slow motion, contact shapes, restart |
+| V, P, T, F, R, G | V, P, T, F, R, G | View, practice, slow motion, contact shapes, restart, tuning panel |
 
 Your beetle always turns to face the rival by itself.
 
@@ -184,6 +184,16 @@ It follows the same rules and limits as you. It:
 
 The room creator's browser runs the fight. The guest sends controls and draws the results. Both need the same version of the page. The newer moves have passed the message test but have not been tried between two real browsers.
 
+## Tuning panel
+
+G, or the Tune the fight button, opens a panel with every number in `duelRules` except the position of the ring. Changes apply at once, also in the middle of a move, and to both beetles. The starting gap applies from the next round.
+
+- Drag a slider, or type a number and press Enter. Typed numbers can go above the slider's range. Point at a row to see its name in duel.js and its usual value.
+- Some numbers limit each other: the forward swing must end before the shortest charge does, and the beetles must start inside the ring.
+- Changes are kept in this browser, and the button shows how many there are. Copy changes lists them, so they can be put into duel.js. Reset all goes back to the numbers in duel.js.
+- Online fights always use the usual numbers. Your changes return afterwards.
+- The walking speed (gait.js) and the computer rival's habits (`Opponent` in duel.js) are not in the panel.
+
 ## Not in the game yet
 
 - Beetles always land on their feet, so they cannot be flipped onto their backs.
@@ -197,5 +207,6 @@ The room creator's browser runs the fight. The guest sends controls and draws th
 | contact.js | capsule shapes and overlap detection |
 | gait.js, neck.js | walking, body posture, head and jaws |
 | fight.js, index.html | drawing, camera, controls, on-screen status |
+| tuning.js | tuning panel |
 | sync.js, online.js | online messages and connection |
-| test-duel.cjs, test-sync.cjs | simulated fights and message checks |
+| test-duel.cjs, test-sync.cjs, test-tuning.cjs | simulated fights, message checks and tuning panel checks |
