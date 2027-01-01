@@ -19,20 +19,24 @@ Distances are in scene units. A beetle is about 2 units long. Grip has no unit: 
 
 ## Controls
 
-| Input | Move |
-|---|---|
-| W A S D | Walk (depends on the view, see below) |
-| Hold left mouse, then release | Store strength, then charge |
-| Hold right mouse | Hold ground |
-| Space | Dash forward, or in the pressed W A S D direction |
-| Mouse wheel press, or E | Start a lift, press again to stop or drop |
-| Arrow keys, Q and C | Move the head, open and close the jaws of the stag and Cyclommatus beetles |
-| V, P, T, F, R | View, practice, slow motion, contact shapes, restart |
+There are two sets of controls. The game starts with the keyboard alone, which ignores the mouse outside the menus and buttons. M, or the controls button, switches.
+
+| Keyboard only | Mouse and keyboard | Move |
+|---|---|---|
+| Arrow keys | W A S D | Walk (depends on the view, see below) |
+| Hold A, then release | Hold left mouse, then release | Store strength, then charge |
+| Hold D | Hold right mouse | Hold ground |
+| W or E | Mouse wheel press, or E | Start a lift, press again to stop or drop |
+| Space | Space | Dash forward, or in the pressed walking direction |
+| I K, J L | Arrow keys | Lift and lower, or turn the head |
+| Q and C | Q and C | Open and close the jaws of the stag and Cyclommatus beetles |
+| - and = | Scroll, or - and = | Zoom |
+| V, P, T, F, R | V, P, T, F, R | View, practice, slow motion, contact shapes, restart |
 
 Your beetle always turns to face the rival by itself.
 
-- **Side view:** you are on the left. D walks toward the rival, A backs away, W and S sidestep.
-- **Fixed-angle view:** the camera never turns, and W A S D move the way they point on the screen.
+- **Side view:** you are on the left. Right (→ or D) walks toward the rival, left (← or A) backs away, up and down (↑ ↓ or W S) sidestep.
+- **Fixed-angle view:** the camera never turns, and the walking keys move the way they point on the screen.
 
 ## Moves at a glance
 
