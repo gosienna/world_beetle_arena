@@ -1,6 +1,6 @@
 # Beetle fight: how it works
 
-This describes the fight in index.html as of 30 December 2026. The numbers come from `duelRules` at the top of duel.js. If you change them there, update this file too. To try other numbers without editing the file, use the tuning panel described at the end.
+This describes the fight in index.html as of 2 January 2027. The numbers come from `duelRules` at the top of duel.js. If you change them there, update this file too. To try other numbers without editing the file, use the tuning panel described at the end.
 
 Distances are in scene units. A beetle is about 2 units long. Grip has no unit: only the ratio between the two beetles matters.
 
@@ -14,7 +14,7 @@ Distances are in scene units. A beetle is about 2 units long. Grip has no unit: 
 
 ## Goal
 
-- Two beetles of different species (unicorn, stag, golden, Hercules, Christmas or Cyclommatus) fight on tree bark inside a ring of radius 3.4. They start 3.8 apart.
+- Two beetles of different species (unicorn, stag, golden, Hercules, Christmas, Cyclommatus, antler horn, Chilean stag, Goliath or titan beetle, or long-armed weevil) fight on tree bark inside a ring of radius 3.4. They start 3.8 apart.
 - A beetle whose body center leaves the ring loses the round, and the other scores a point. Rocking back to store strength does not count as leaving. The next round starts 2.5 seconds later.
 - You pick both species, and they always differ: picking the one the other menu has swaps the two. The rival is the computer, a friend online, or a beetle that stands still (practice).
 
@@ -30,7 +30,7 @@ There are two sets of controls. The game starts with the keyboard alone, which i
 | W or E | Mouse wheel press, or E | Start a lift, press again to stop or drop. While lifted, tap to break free |
 | Space | Space | Dash forward, or in the pressed walking direction |
 | I K, J L | Arrow keys | Lift and lower, or turn the head |
-| Q and C | Q and C | Open and close the jaws of the stag and Cyclommatus beetles |
+| Q and C | Q and C | Open and close the jaws of the stag, Cyclommatus, Chilean stag and titan beetles |
 | - and = | Scroll, or - and = | Zoom |
 | V, P, T, F, R, G | V, P, T, F, R, G | View, practice, slow motion, contact shapes, restart, tuning panel |
 
@@ -55,7 +55,7 @@ The wait is the time before the same move can be used again.
 ## Contact and pushing
 
 1. Each beetle's shell, head, horns and jaws are covered with invisible capsules that move with the body. Legs do not collide. F shows the shapes.
-2. The simulation runs 120 times a second. When capsules overlap, both beetles are moved apart.
+2. The simulation runs 120 times a second. When capsules overlap, both beetles are moved apart. A horn or jaw wedged in a plate, or in the waist between two plates, backs out along the line between the beetles.
 3. The beetle with less grip moves more. With grips of 1 and 2, the first moves twice as far as the second.
 4. An off-center hit also turns the beetles.
 
@@ -109,6 +109,13 @@ One press starts a lift and a second press stops it. Touching a rival that holds
    - Christmas beetle: it has no horn either and uses the front edge of its head, with a lunge of 0.85 units.
    - Stag beetle: both jaws must touch the rival's body plates, or the golden beetle's head, at the same moment. The jaws open again after a miss and close by themselves when the rival comes between them.
    - Cyclommatus beetle: it grabs with both jaws like the stag beetle. They are so long that it hardly lunges, 0.05 units.
+   - Antler horn beetle: the middle between its two antlers must be under a plate. Its lunge is 0.8 units.
+   - Chilean stag beetle: it grabs with both jaws like the stag beetle. They arch over the rival's head, and its lunge is 0.2 units.
+   - Long-armed weevil: the tip of its snout must be under a plate. Its lunge is 0.75 units.
+   - Goliath beetle: the horn on its head must be under a plate, where it forks. Its lunge is 0.8 units.
+   - Titan beetle: its jaws are too short to reach around a rival, so it pushes them under a plate with the jaws open and closes them there. Its lunge is 0.95 units.
+
+   During a lift, thin horns, snouts and jaws slide past each other. Only the body plates stop a beetle that scoops, and only the parts that jaws can hold stop one that grabs.
 3. **Carry:** a caught rival hangs in the air. You walk and turn at the same reduced speeds, and your grip power drains (see below).
 4. **Drop:** when you press again or your grip power reaches 0, the rival falls 0.3 units ahead and lands on its feet.
 
@@ -131,7 +138,7 @@ Grip power says how firmly a carrier still holds its rival. It is not the same a
 - At 0 the lift breaks and the lifted beetle drops onto its feet.
 - A lifted beetle that reaches 0 stamina is tired and cannot try again. It then has to wait until the grip power has drained by itself.
 
-The jaws of the Cyclommatus beetle keep most rivals 2.2 to 2.7 units away, farther than other beetles stand from each other. A rival with a shorter reach has to walk in with its head down to lift it.
+The jaws of the Cyclommatus beetle keep most rivals 2.2 to 2.7 units away, farther than other beetles stand from each other. The Chilean stag beetle's jaws do the same, a little less far. A rival with a shorter reach has to walk in with its head down to lift them, and beetles that grab with jaws may have to walk in to reach a slim rival.
 
 ## Stamina
 
@@ -185,7 +192,7 @@ It follows the same rules and limits as you. It:
 - waits 0.8 seconds at the start of a round
 - alternates between pushing, backing off and circling to your side
 - stores strength when lined up within 3 units and above 40% stamina, and releases it at 35% to 90%. It waits while you hold ground, but releases before the hold breaks
-- lifts when lined up within 2.15 units (2.65 when either beetle is a Cyclommatus) and above 30% stamina, most often above 60% or while you store strength, and never while you hold ground
+- lifts when lined up within 2.15 units (2.65 when either beetle is a Cyclommatus, otherwise 2.4 when either is a Chilean stag beetle) and above 30% stamina, most often above 60% or while you store strength, and never while you hold ground
 - follows you with its head down when a lift does not catch at once, and stops when you get away, hold ground, or are still not caught after 3 seconds
 - notices within 3 units when you store more than 25% strength, charge or lift, and holds ground against about 40% of these after a delay of 0.12 to 0.5 seconds
 - dashes aside from about 40% of charges that have not landed yet

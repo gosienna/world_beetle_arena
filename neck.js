@@ -1,4 +1,4 @@
-// Movable joints between the head, prothorax and mesothorax, the jaws of the stag and Cyclommatus beetles, and the antennae.
+// Movable joints between the head, prothorax and mesothorax, the jaws of the stag, Cyclommatus, Chilean stag and titan beetles, and the antennae.
 // Limits are degrees each way from the resting pose. Each joint's total travel is the sum of its pair:
 // head pitch 50, head yaw 25, prothorax pitch 25. Change the numbers here to change the movement.
 const neckLimits = {
@@ -94,6 +94,85 @@ const necks = {
     },
     sway: [.2, 0, .16],
     probes: [[.16,.24,-1.86],[-.16,.24,-1.86],[0,-.06,-.62]]
+  },
+  antler: {
+    thoraxPivot: [0, .1, -.06],
+    headPivot: [0, 0, -.47],
+    // The rear edge of the pronotum rises steeply toward the wing cases.
+    thoraxSeam: () => [[-.24,-.13,.025],[-.05,-.12,.025],[.1,-.05,.02],[.2,-.01,.012],[.3,.015,.01],[.37,.105,.01]],
+    headSeam: () => [[-.24,-.42,.025],[-.1,-.43,.02],[0,-.465,.015],[.06,-.495,.01],[.12,-.505,.01]],
+    overhang: () => false,
+    antenna: () => false,
+    feelerHinge: [.2, -.01, -.63],
+    // The antennae curl up close to the antlers.
+    feeler: (x, y, z) => {
+      const edge = .19 + .13 * smoothRamp(-z, .66, .82)
+      return z < -.87 ? 0 : smoothRamp(x, edge, edge + .02) * smoothRamp(-z, .605, .625)
+    },
+    sway: [.2, .14, .1],
+    probes: [[.25,-.23,-1.15],[-.25,-.23,-1.15],[0,-.23,-.66]]
+  },
+  chilean: {
+    thoraxPivot: [0, .12, .03],
+    headPivot: [0, .15, -.33],
+    thoraxSeam: () => [[-.12,.06,.02],[0,.045,.015],[.2,.03,.012],[.3,.02,.01],[.35,.015,.01]],
+    headSeam: () => [[-.05,-.32,.02],[.1,-.325,.015],[.2,-.325,.012],[.3,-.335,.01]],
+    overhang: () => false,
+    antenna: () => false,
+    jawHinge: [.1, .25, -.6],
+    // The jaws touch each other at their base, above the mouthparts.
+    jaw: (x, y, z) => z < -.75 ? 1 : Math.max(smoothRamp(-z, .56, .66) * smoothRamp(x, .01, .05), smoothRamp(-z, .64, .7)) * smoothRamp(y, .08, .14),
+    feelerHinge: [.16, .17, -.47],
+    feeler: (x, y, z) => {
+      const edge = .16 + .235 * smoothRamp(-z, .5, .95)
+      return z < -1.2 ? 0 : smoothRamp(x, edge, edge + .02) * smoothRamp(-z, .43, .46)
+    },
+    sway: [.18, .1, .12],
+    probes: [[.15,-.15,-1.6],[-.15,-.15,-1.6],[0,-.08,-.58]]
+  },
+  weevil: {
+    thoraxPivot: [0, .05, .04],
+    headPivot: [0, .1, -.45],
+    thoraxSeam: () => [[-.25,.06,.012],[-.05,.05,.015],[.1,.02,.012],[.15,.005,.01],[.2,.05,.01],[.27,.14,.01]],
+    headSeam: () => [[0,-.49,.015],[.08,-.46,.012],[.15,-.43,.01],[.21,-.415,.01]],
+    overhang: () => false,
+    antenna: () => false,
+    // The antennae grow from the middle of the snout.
+    feelerHinge: [.04, .05, -.79],
+    feeler: (x, y, z) => smoothRamp(x, .042, .058) * smoothRamp(-z, .7, .74),
+    sway: [.2, .16, .2],
+    probes: [[0,-.11,-1.1],[0,-.1,-.85]]
+  },
+  goliath: {
+    thoraxPivot: [0, .1, -.25],
+    headPivot: [0, -.05, -.5],
+    thoraxSeam: () => [[-.2,-.3,.015],[.1,-.27,.015],[.2,-.215,.012],[.3,-.19,.01],[.4,-.17,.01],[.45,-.14,.01],[.48,-.085,.01],[.52,-.06,.01]],
+    // The pronotum bulges out over the head, so this seam runs forward along its underside.
+    headSeam: () => [[-.2,-.45,.03],[-.08,-.48,.025],[-.05,-.52,.02],[-.02,-.6,.02],[0,-.665,.015],[.03,-.71,.01],[.05,-.78,.01]],
+    overhang: () => false,
+    antenna: () => false,
+    feelerHinge: [.15, -.1, -.65],
+    feeler: (x, y, z) => smoothRamp(x, .15, .18) * smoothRamp(-z, .58, .6) * smoothRamp(-y, .02, .04),
+    sway: [.24, .14, 0],
+    probes: [[0,-.22,-.62],[.15,-.19,-1.05],[-.15,-.19,-1.05]]
+  },
+  titan: {
+    thoraxPivot: [0, 0, -.32],
+    headPivot: [0, -.03, -.51],
+    thoraxSeam: () => [[-.2,-.325,.012],[-.05,-.32,.012],[.05,-.315,.01],[.12,-.31,.01],[.17,-.3,.01]],
+    headSeam: x => {
+      // The spines at the front corners of the pronotum reach past the back of the head.
+      const side = .05 * smoothRamp(x, .18, .21)
+      return [[-.17,-.5-side,.015],[0,-.505-side,.012],[.05,-.52-side,.01],[.1,-.54-side,.01]]
+    },
+    overhang: () => false,
+    antenna: () => false,
+    jawHinge: [.08, -.1, -.76],
+    jaw: (x, y, z) => z < -.82 ? 1 : smoothRamp(-z, .745, .785) * smoothRamp(x, .04, .06),
+    feelerHinge: [.13, -.02, -.71],
+    feeler: (x, y, z) => smoothRamp(x, .12, .145) * smoothRamp(-z, .655, .675) * (x > .25 ? 1 : smoothRamp(y, -.075, -.055)),
+    sway: [.2, .1, .06],
+    probes: [[0,-.18,-.85],[.1,-.16,-.85],[-.1,-.16,-.85]]
   },
   stag: {
     thoraxPivot: [0, .06, .02],

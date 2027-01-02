@@ -54,6 +54,51 @@ const contactShapes = {
     ['jaw', [.25,.27,-1.44], [.2,.29,-1.64], .035],
     ['jaw', [.2,.29,-1.64], [.15,.29,-1.86], .03]
   ],
+  antler: [
+    ['body', [.18,.05,.12], [.14,.04,.5], .28],
+    ['body', [.04,-.05,.6], [.03,-.08,.68], .17],
+    ['thorax', [.15,.1,-.1], [.1,.08,-.24], .27],
+    ['head', [.06,-.07,-.56], [.06,-.1,-.62], .11],
+    ['head', [.12,-.13,-.72], [.25,-.15,-.92], .045],
+    ['head', [.25,-.15,-.92], [.21,-.18,-1.2], .04],
+    ['head', [.26,-.14,-.98], [.34,-.1,-1], .03]
+  ],
+  chilean: [
+    ['body', [.15,.08,.2], [.12,.08,.6], .21],
+    ['body', [0,.03,.62], [0,0,.7], .15],
+    ['thorax', [.1,.12,-.06], [.08,.12,-.18], .19],
+    ['head', [.05,.12,-.4], [.05,.12,-.52], .11],
+    ['jaw', [.08,.24,-.62], [.21,.32,-.86], .05],
+    ['jaw', [.21,.32,-.86], [.33,.24,-1.09], .045],
+    ['jaw', [.33,.24,-1.09], [.38,.1,-1.29], .04],
+    ['jaw', [.38,.1,-1.29], [.36,-.03,-1.45], .035],
+    ['jaw', [.36,-.03,-1.45], [.19,-.12,-1.59], .03]
+  ],
+  weevil: [
+    ['body', [.12,.03,.12], [.08,.02,.55], .24],
+    ['body', [0,0,.7], [0,-.02,.85], .13],
+    ['thorax', [.08,.06,-.06], [.05,.05,-.22], .23],
+    ['head', [.02,.1,-.46], [.01,.1,-.5], .1],
+    ['head', [0,.09,-.58], [0,0,-.85], .04],
+    ['head', [0,0,-.85], [0,-.07,-1.1], .04],
+    // A small fork around the tip of the snout, so that it does not slip off to one side of a rival.
+    ['head', [.02,-.05,-1], [.13,-.05,-1.13], .045]
+  ],
+  goliath: [
+    ['body', [.19,.12,.02], [.15,.12,.5], .28],
+    ['body', [.03,.08,.62], [0,.08,.74], .17],
+    ['thorax', [.15,.2,-.25], [.1,.18,-.42], .26],
+    ['head', [.06,-.1,-.55], [.07,-.11,-.7], .105],
+    ['head', [0,-.12,-.8], [0,-.16,-.96], .05],
+    ['head', [.02,-.16,-.94], [.15,-.17,-1.05], .04]
+  ],
+  titan: [
+    ['body', [.12,.02,-.06], [.12,.02,.72], .23],
+    ['body', [0,.02,.85], [0,.03,.98], .16],
+    ['thorax', [.11,-.02,-.38], [.11,-.02,-.46], .145],
+    ['head', [.07,-.05,-.58], [.05,-.06,-.66], .11],
+    ['jaw', [.08,-.1,-.77], [.08,-.14,-.86], .04]
+  ],
   stag: [
     ['body', [.11,-.03,.08], [.09,-.04,.52], .17],
     ['body', [0,-.05,.5], [0,-.06,.66], .12],
@@ -133,10 +178,13 @@ function findContacts(first, second, apart) {
     if (heavy) point.y = (one.a.y + one.b.y + two.a.y + two.b.y) / 4
     contacts.push({direction: direction.normalize(), depth: spread - distance, point, parts: [one, two]})
   }
-  // A jaw or horn wedged between the two halves of one plate would be pushed both ways and stay stuck.
+  // A jaw or horn wedged between the two halves of one plate, or in the waist between two plates, would be pushed both ways and stay stuck.
   // Back it out along the line between the beetles instead.
   for (const [i, a] of contacts.entries()) for (const b of contacts.slice(i + 1)) {
-    const wedged = [0, 1].some(k => a.parts[k] === b.parts[k] && a.parts[1 - k].shape === b.parts[1 - k].shape)
+    const wedged = [0, 1].some(k => {
+      const [one, two] = [a, b].map(contact => contact.parts[1 - k])
+      return a.parts[k] === b.parts[k] && (one.shape === two.shape || Math.min(one.radius, two.radius) > .1)
+    })
     if (wedged && a.direction.dot(b.direction) < 0) for (const contact of [a, b]) contact.trapped = true
   }
   for (const contact of contacts) if (contact.trapped) contact.direction.copy(apart)

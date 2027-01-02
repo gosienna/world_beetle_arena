@@ -51,7 +51,7 @@ function drawRing() {
 }
 scene.add(ring)
 
-// Metal and polish show little but reflections, so the golden and Christmas beetles need surroundings: a bright sky, a low sun, dark trees and bark below.
+// Metal and polish show little but reflections, so the golden, Christmas and Chilean stag beetles need surroundings: a bright sky, a low sun, dark trees and bark below.
 function createSurroundings() {
   const surroundings = new THREE.Scene()
   const {positionGeometry, normalize, atan, sin, mix, smoothstep, dot, vec3} = THREE.TSL
@@ -85,7 +85,14 @@ for (const [species, limbStyle, createShell] of [
     roughness: .8, metalness: .2, clearcoat: .4, clearcoatRoughness: .16, envMapIntensity: .55
   })],
   ['hercules', {shelled: false, legColor: 0x17161a, markingColor: 0x17161a}, () => createBeetleShell(THREE, herculesModel, 'Hercules beetle', necks.hercules)],
-  ['cyclommatus', {shelled: false, legColor: 0x3d2512, markingColor: 0x94642a}, () => createBeetleShell(THREE, cyclommatusModel, 'Cyclommatus beetle', necks.cyclommatus)]
+  ['cyclommatus', {shelled: false, legColor: 0x3d2512, markingColor: 0x94642a}, () => createBeetleShell(THREE, cyclommatusModel, 'Cyclommatus beetle', necks.cyclommatus)],
+  ['antler', {shelled: false, legColor: 0x35110f, markingColor: 0x8a3a16}, () => createBeetleShell(THREE, antlerModel, 'Antler horn beetle', necks.antler, {roughness: 1})],
+  ['chilean', {shelled: false, legColor: 0x1c3a30, markingColor: 0xa84e18}, () => createBeetleShell(THREE, chileanModel, 'Chilean stag beetle', necks.chilean, {
+    metallic: true, metalness: 1, roughness: 1, clearcoat: .3, clearcoatRoughness: .16, envMapIntensity: .8
+  })],
+  ['weevil', {shelled: false, legColor: 0x17151a, markingColor: 0x2a1512}, () => createBeetleShell(THREE, weevilModel, 'Long-armed weevil', necks.weevil, {roughness: 1})],
+  ['goliath', {shelled: false, legColor: 0x131216, markingColor: 0x2c1013}, () => createBeetleShell(THREE, goliathModel, 'Goliath beetle', necks.goliath, {roughness: 1})],
+  ['titan', {shelled: false, legColor: 0x14161c, markingColor: 0x1b1a20}, () => createBeetleShell(THREE, titanModel, 'Titan beetle', necks.titan, {roughness: 1})]
 ]) {
   const stag = createStag(THREE, limbStyle)
   const shell = createShell ? createShell() : stag.shell
@@ -585,7 +592,7 @@ function frame(now) {
 }
 // The renderer has to find a graphics device before it can draw.
 renderer.init().then(() => {
-  models.golden.shell.material.envMap = models.christmas.shell.material.envMap = createSurroundings()
+  models.golden.shell.material.envMap = models.christmas.shell.material.envMap = models.chilean.shell.material.envMap = createSurroundings()
   requestAnimationFrame(frame)
 }).catch(error => {
   console.error(error)

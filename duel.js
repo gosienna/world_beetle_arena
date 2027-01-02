@@ -39,7 +39,9 @@ const duelRules = {
   lift: {lower: .35, snap: .2, pace: .7, agility: .49, fall: .25, toss: .3, stuck: .8, wait: 1.5,
     // Lunge distance, and head and jaw requests for each species while lowering and while carrying. Below -1 the head bends past its usual limit.
     pose: {unicorn: {lunge: .8, low: -1.35, open: 0, high: .6}, golden: {lunge: .95, low: -1.35, open: 0, high: .6}, christmas: {lunge: .85, low: -.9, open: 0, high: .8},
-      hercules: {lunge: .8, low: -1.35, open: 0, high: .6}, stag: {lunge: .45, low: -.5, open: 1.7, high: .45}, cyclommatus: {lunge: .05, low: -.3, open: 1, high: .35}},
+      hercules: {lunge: .8, low: -1.35, open: 0, high: .6}, stag: {lunge: .45, low: -.5, open: 1.7, high: .45}, cyclommatus: {lunge: .05, low: -.3, open: 1, high: .35},
+      antler: {lunge: .8, low: -1.35, open: 0, high: .6}, chilean: {lunge: .2, low: -.1, open: 1, high: .5}, weevil: {lunge: .75, low: -1.35, open: 0, high: .6},
+      goliath: {lunge: .8, low: -1.35, open: 0, high: .7}, titan: {lunge: .95, low: -1.35, open: 1.7, high: .6}},
     stance: {low: .09, high: .2}, neckPace: 2.6, tilt: -.12},
   // A catch starts with a full grip power of 1. It drains by `drain` each second, and by `struggle` each time the lifted rival presses its
   // lift button, which costs the rival stamina. At 0 the rival breaks free and drops.
@@ -82,17 +84,22 @@ function skid(leg, walker) {
 
 const turnAround = yaw => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), yaw)
 
-// The unicorn and Hercules beetles scoop with the horn on their head, the golden and Christmas beetles with the front edge of their head.
-// These are their capsules in contactShapes.
-const scoops = {unicorn: 6, golden: 4, christmas: 4, hercules: 8}
-// The stag and Cyclommatus beetles grab with their jaws. A caught rival hangs between the ends of these capsules.
-const grabs = {stag: 6, cyclommatus: 7}
+// The unicorn, Hercules and Goliath beetles scoop with the horn on their head, the antler horn beetle with its antlers,
+// the weevil with its snout, the titan beetle with its short jaws open, and the golden and Christmas beetles with the
+// front edge of their head. These are their capsules in contactShapes.
+const scoops = {unicorn: 6, golden: 4, christmas: 4, hercules: 8, antler: 4, weevil: 5, goliath: 4, titan: 4}
+// The stag, Cyclommatus and Chilean stag beetles grab with their jaws. A caught rival hangs between the ends of these capsules.
+const grabs = {stag: 6, cyclommatus: 7, chilean: 6}
 const canScoop = fighter => fighter.species in scoops
 // Long jaws keep the two beetles this much farther apart than usual.
-const extraReach = {cyclommatus: .5}
+const extraReach = {cyclommatus: .5, chilean: .25}
 const spacing = fighters => Math.max(...fighters.map(f => extraReach[f.species] || 0))
-// The front of the horn, where it forks or turns up, or of the head. Lifted beetles hang from this point, or from the middle of the gap between the jaws.
-const hornFront = ({species, capsules}) => capsules.find(c => c.shape === scoops[species]).b
+// The front of the horn, where it forks or turns up, of the snout or of the head, or the middle between the antlers.
+// Lifted beetles hang from this point, or from the middle of the gap between the jaws.
+function hornFront({species, capsules}) {
+  const [right, left = right] = capsules.filter(c => c.shape === scoops[species])
+  return right.b.clone().lerp(left.b, .5)
+}
 function gripPoint(fighter) {
   if (canScoop(fighter)) return hornFront(fighter).clone()
   const [right, left] = fighter.capsules.filter(c => c.shape === grabs[fighter.species])
@@ -620,7 +627,11 @@ class Duel {
     if (!airborne && first.walker.p.distanceTo(second.walker.p) < 3.6) {
       // A scooping beetle slides its horn or head under the rival and between the rival's jaws. Only the plates stop it.
       const scooping = this.fighters.some(f => f.attack && canScoop(f))
-      const [one, two] = this.fighters.map(f => scooping ? f.capsules.filter(c => c.radius >= .1) : f.capsules)
+      // Jaws that grab slide past a rival's thin horns, snout or jaws in the same way, so those cannot hold them off. Only parts they can hold stop them.
+      const [one, two] = this.fighters.map((f, i) => {
+        if (scooping) return f.capsules.filter(c => c.radius >= .1)
+        return this.fighters[1 - i].attack ? f.capsules.filter(holdable) : f.capsules
+      })
       this.contacts = duelRig.findContacts(one, two, apart)
     }
 
@@ -834,4 +845,4 @@ class Opponent {
     return this.guard > 0
   }
 }
-if (typeof module !== 'undefined') module.exports = {Duel, duelRules, headingTo, turnBetween}
+if (typeof module !== 'undefined') module.exports = {Duel, duelRules, headingTo, turnBetween, spacing}

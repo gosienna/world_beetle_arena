@@ -1,7 +1,7 @@
 global.THREE = require('./vendor/three.webgpu.min.js')
 const assert = require('node:assert')
 const {ground} = require('./bark.js')
-const {Duel, duelRules, headingTo} = require('./duel.js')
+const {Duel, duelRules, headingTo, spacing} = require('./duel.js')
 const {closestPoints} = require('./contact.js')
 const {necks} = require('./neck.js')
 const point = (...p) => new THREE.Vector3(...p)
@@ -34,11 +34,14 @@ if (checkMoves) for (const species of pairs) {
   const contest = ({drive = 1, held = 0, defend = false, rival = {}}) => {
     const duel = new Duel(() => 0, species)
     let rivalMove = {}
-    duel.opponent.think = () => ({drive: 1, turn: 0, heading: Math.PI, look: still, ...rivalMove})
+    // Both keep facing each other, as in the game, or rounded heads would slide past one another.
+    duel.opponent.think = () => ({drive: 1, turn: 0, heading: facing(duel) + Math.PI, aim: true, look: still, ...rivalMove})
     const run = (time, controls) => {
-      for (let i = 0; i < Math.round(time * 120); i++) duel.step(1/120, {drive: 1, turn: 0, heading: 0, look: still, ...controls})
+      for (let i = 0; i < Math.round(time * 120); i++) duel.step(1/120, {drive: 1, turn: 0, heading: facing(duel), aim: true, look: still, ...controls})
     }
     run(1.5)
+    // A slim beetle comes in deeper between long jaws, which takes longer.
+    for (let i = 0; i < 10 && !duel.contacts.length; i++) run(.1)
     assert(duel.contacts.length)
     run(held, {windup: true})
     const stored = duel.fighters[0].windup
@@ -207,8 +210,9 @@ if (checkMoves) for (const species of pairs) {
   const longest = 1 / gripPower.drain
 
   // Carrying lasts until the grip power is gone, or until a second press.
-  // The jaws of the Cyclommatus beetle keep a rival with a shorter reach away, so there the lift has to walk in.
-  const outreached = species[1] === 'cyclommatus' || species.join() === 'cyclommatus,stag', drive = outreached ? 1 : 0
+  // The long jaws of the Cyclommatus and Chilean stag beetles keep a rival with a shorter reach away, and beetles that grab with jaws
+  // can stand too far from a slim rival, so there the lift has to walk in.
+  const outreached = ['cyclommatus', 'chilean'].includes(species[1]) || ['stag', 'cyclommatus', 'chilean'].includes(species[0]), drive = outreached ? 1 : 0
   // Two sets of jaws would start out locked together at the usual distance.
   const near = species.includes('stag') && species.includes('cyclommatus') ? 2.7 : 2.1
   const emptied = attempt({gap: near, drive}), dropped = attempt({gap: near, drive, stopAt: outreached ? 2.5 : 1.5})
@@ -362,7 +366,7 @@ const players = {
   dash: duel => ({drive: 1, heading: facing(duel), dash: [duel.score[0] % 2 ? 1 : -1, 0]}),
   // Lifts whenever it is close and facing the rival, and otherwise pushes. Stops when the rival gets away.
   lift: duel => {
-    const far = duel.species.includes('cyclommatus') ? .5 : 0
+    const far = spacing(duel.fighters)
     const [own, rival] = duel.fighters.map(f => f.walker)
     const {attack, carry} = duel.fighters[0], distance = own.p.distanceTo(rival.p)
     if (attack || carry) return {drive: 1, heading: facing(duel), lift: attack > 1 && distance > 2.6 + far}
