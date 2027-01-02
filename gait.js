@@ -69,7 +69,8 @@ const stances = {
   titan: {wide: true, shift: {Front: [.05,0,.06], Middle: [.06,.01,-.13], Rear: [.03,0,-.09]}},
   chafer: {wide: true, shift: {Front: [.1,-.03,-.2], Middle: [.1,.03,-.2], Rear: [.1,.02,-.1]}, long: {Front: [1.6, .25, .3, .35]}},
   atlas: {wide: true, shift: {Front: [.05,.05,0], Middle: [.05,.03,-.1], Rear: [.04,.03,0]}},
-  heliocopris: {wide: true, shift: {Front: [.1,.03,0], Middle: [.1,.03,-.12], Rear: [.1,.03,-.08]}}
+  heliocopris: {wide: true, shift: {Front: [.1,.03,0], Middle: [.1,.03,-.12], Rear: [.1,.03,-.08]}},
+  neptune: {wide: true, shift: {Front: [.02,.03,.13], Middle: [.04,.01,.08], Rear: [.04,.01,.08]}}
 }
 
 // Markers are in Blender space. Mirror X, then convert Z-up to Y-up.

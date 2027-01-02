@@ -43,7 +43,7 @@ const duelRules = {
       antler: {lunge: .8, low: -1.35, open: 0, high: .6}, chilean: {lunge: .2, low: -.1, open: 1, high: .5}, weevil: {lunge: .75, low: -1.35, open: 0, high: .6},
       goliath: {lunge: .8, low: -1.35, open: 0, high: .7}, titan: {lunge: .95, low: -1.35, open: 1.7, high: .6},
       chafer: {lunge: .9, low: -.55, open: 0, high: .9}, atlas: {lunge: .8, low: -1.35, open: 0, high: .6},
-      heliocopris: {lunge: .85, low: -.9, open: 0, high: .7}},
+      heliocopris: {lunge: .85, low: -.9, open: 0, high: .7}, neptune: {lunge: .8, low: -1.35, open: 0, high: .6}},
     stance: {low: .09, high: .2}, neckPace: 2.6, tilt: -.12},
   // A catch starts with a full grip power of 1. It drains by `drain` each second, and by `struggle` each time the lifted rival presses its
   // lift button, which costs the rival stamina. At 0 the rival breaks free and drops.
@@ -86,10 +86,10 @@ function skid(leg, walker) {
 
 const turnAround = yaw => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), yaw)
 
-// The unicorn, Hercules, Goliath and Atlas beetles scoop with the horn on their head, the antler horn beetle with its antlers,
+// The unicorn, Hercules, Goliath, Atlas and Neptune beetles scoop with the horn on their head, the antler horn beetle with its antlers,
 // the weevil with its snout, the titan beetle with its short jaws open, and the golden, Christmas and Heliocopris
 // beetles and the chafer with the front edge of their head. These are their capsules in contactShapes.
-const scoops = {unicorn: 6, golden: 4, christmas: 4, hercules: 8, antler: 4, weevil: 5, goliath: 4, titan: 4, chafer: 4, atlas: 7, heliocopris: 6}
+const scoops = {unicorn: 6, golden: 4, christmas: 4, hercules: 8, antler: 4, weevil: 5, goliath: 4, titan: 4, chafer: 4, atlas: 7, heliocopris: 6, neptune: 9}
 // The stag, Cyclommatus and Chilean stag beetles grab with their jaws. A caught rival hangs between the ends of these capsules.
 const grabs = {stag: 6, cyclommatus: 7, chilean: 6}
 const canScoop = fighter => fighter.species in scoops

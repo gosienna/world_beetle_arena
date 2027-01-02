@@ -218,6 +218,19 @@ const necks = {
     sway: [.2, .1, 0],
     probes: [[0,-.2,-1.02],[.15,-.24,-.9],[-.15,-.24,-.9]]
   },
+  neptune: {
+    thoraxPivot: [0, .08, 0],
+    headPivot: [0, -.08, -.41],
+    thoraxSeam: () => [[-.2,-.015,.02],[-.05,-.005,.02],[.1,0,.015],[.2,.008,.012],[.28,.015,.01]],
+    headSeam: () => [[-.25,-.35,.02],[-.17,-.345,.02],[-.08,-.38,.018],[-.04,-.415,.015],[0,-.45,.012]],
+    // The long horn of the pronotum and the two short ones beside it hang over the head and its horn.
+    overhang: (y, z) => y > (z > -.72 ? .03 : .35),
+    antenna: (x, y, z) => x > .17 && y < -.05 && z < -.355,
+    feelerHinge: [.165, -.08, -.395],
+    feeler: (x, y, z) => smoothRamp(x, .165, .185) * smoothRamp(-y, .05, .06) * smoothRamp(-z, .355, .37),
+    sway: [.26, .16, 0],
+    probes: [[0,-.25,-.5],[0,-.13,-.9],[0,-.08,-1.15]]
+  },
   stag: {
     thoraxPivot: [0, .06, .02],
     headPivot: [0, .06, -.28],

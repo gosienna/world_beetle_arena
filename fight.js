@@ -97,7 +97,8 @@ for (const [species, limbStyle, createShell] of [
   ['atlas', {shelled: false, legColor: 0x121317, markingColor: 0x15161b}, () => createBeetleShell(THREE, atlasModel, 'Atlas beetle', necks.atlas, {
     roughness: 1.4, metalness: .3, clearcoat: .3, clearcoatRoughness: .2, envMapIntensity: .6
   })],
-  ['heliocopris', {shelled: false, legColor: 0x191a1d, markingColor: 0x2a2119}, () => createBeetleShell(THREE, heliocoprisModel, 'Heliocopris beetle', necks.heliocopris, {roughness: 1})]
+  ['heliocopris', {shelled: false, legColor: 0x191a1d, markingColor: 0x2a2119}, () => createBeetleShell(THREE, heliocoprisModel, 'Heliocopris beetle', necks.heliocopris, {roughness: 1})],
+  ['neptune', {shelled: false, legColor: 0x141519, markingColor: 0x141519}, () => createBeetleShell(THREE, neptuneModel, 'Neptune beetle', necks.neptune)]
 ]) {
   const stag = createStag(THREE, limbStyle)
   const shell = createShell ? createShell() : stag.shell

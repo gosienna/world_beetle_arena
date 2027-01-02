@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-World Beetle Arena is a browser game in plain JavaScript: two beetles of different species (unicorn, stag, golden, Hercules, Christmas, Cyclommatus, antler horn, Chilean stag, long-armed weevil, Goliath, titan, long-armed chafer, Atlas or Heliocopris) try to push each other out of a ring on tree bark. Three.js r188 (its WebGPU build, packed as a classic script; `README.md` has the command) and PeerJS are bundled in `vendor/`. There is no package.json, build step or linter.
+World Beetle Arena is a browser game in plain JavaScript: two beetles of different species (unicorn, stag, golden, Hercules, Christmas, Cyclommatus, antler horn, Chilean stag, long-armed weevil, Goliath, titan, long-armed chafer, Atlas, Heliocopris or Neptune) try to push each other out of a ring on tree bark. Three.js r188 (its WebGPU build, packed as a classic script; `README.md` has the command) and PeerJS are bundled in `vendor/`. There is no package.json, build step or linter.
 
 ## Commands
 
@@ -21,10 +21,10 @@ node test-tuning.cjs # the tuning panel lists every number
 node test-duel.cjs   # contacts, moves and whole simulated fights, over 10 minutes in one process
 ```
 
-The tests cover all 182 ordered pairs of species. `test-duel.cjs` takes two optional arguments. The first is `moves` for only the move checks, or a player style for only its whole fights: `idle`, `push`, `charge`, `dash`, `lift`, `sidestep` or `mixed`. The second is the player's species, for example `node test-duel.cjs mixed stag`. The fights are seeded and independent, so run the full suite in parallel, about 100 s on 10 cores:
+The tests cover all 210 ordered pairs of species. `test-duel.cjs` takes two optional arguments. The first is `moves` for only the move checks, or a player style for only its whole fights: `idle`, `push`, `charge`, `dash`, `lift`, `sidestep` or `mixed`. The second is the player's species, for example `node test-duel.cjs mixed stag`. The fights are seeded and independent, so run the full suite in parallel, about 100 s on 10 cores:
 
 ```bash
-for part in moves idle push charge dash lift sidestep mixed; do for own in unicorn stag golden christmas hercules cyclommatus antler chilean weevil goliath titan chafer atlas heliocopris; do echo $part $own; done; done | xargs -P 8 -L 1 node test-duel.cjs
+for part in moves idle push charge dash lift sidestep mixed; do for own in unicorn stag golden christmas hercules cyclommatus antler chilean weevil goliath titan chafer atlas heliocopris neptune; do echo $part $own; done; done | xargs -P 8 -L 1 node test-duel.cjs
 ```
 
 `test-sync.cjs` takes a part of the pairs, such as `1/3`.

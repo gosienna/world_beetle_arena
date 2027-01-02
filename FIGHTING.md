@@ -14,7 +14,7 @@ Distances are in scene units. A beetle is about 2 units long. Grip has no unit: 
 
 ## Goal
 
-- Two beetles of different species (unicorn, stag, golden, Hercules, Christmas, Cyclommatus, antler horn, Chilean stag, Goliath, titan, Atlas or Heliocopris beetle, long-armed weevil or Macleay's long-armed chafer) fight on tree bark inside a ring of radius 3.4. They start 3.8 apart.
+- Two beetles of different species (unicorn, stag, golden, Hercules, Christmas, Cyclommatus, antler horn, Chilean stag, Goliath, titan, Atlas, Heliocopris or Neptune beetle, long-armed weevil or Macleay's long-armed chafer) fight on tree bark inside a ring of radius 3.4. They start 3.8 apart.
 - A beetle whose body center leaves the ring loses the round, and the other scores a point. Rocking back to store strength does not count as leaving. The next round starts 2.5 seconds later.
 - You pick both species, and they always differ: picking the one the other menu has swaps the two. The rival is the computer, a friend online, or a beetle that stands still (practice).
 
@@ -117,6 +117,7 @@ One press starts a lift and a second press stops it. Touching a rival that holds
    - Macleay's long-armed chafer: it has no horn and uses the front edge of its head, with a lunge of 0.9 units. Its long front legs are only for show.
    - Atlas beetle: the horn on its head must be under a plate, where it turns up. Its lunge is 0.8 units. The two long horns of its pronotum stay above.
    - Heliocopris beetle: it pushes the flat front edge of its head under a plate like a shovel, between the two horns on its head. Its lunge is 0.85 units.
+   - Neptune beetle: the horn on its head must be under a plate, where it turns up. The long horn and the two short ones above it only push. Its lunge is 0.8 units.
 
    During a lift, thin horns, snouts and jaws slide past each other. Only the body plates stop a beetle that scoops, and only the parts that jaws can hold stop one that grabs.
 3. **Carry:** a caught rival hangs in the air. You walk and turn at the same reduced speeds, and your grip power drains (see below).
