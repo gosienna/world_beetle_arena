@@ -51,7 +51,7 @@ function drawRing() {
 }
 scene.add(ring)
 
-// Metal and polish show little but reflections, so the golden, Christmas and Chilean stag beetles need surroundings: a bright sky, a low sun, dark trees and bark below.
+// Metal and polish show little but reflections, so the golden, Christmas, Chilean stag and Atlas beetles need surroundings: a bright sky, a low sun, dark trees and bark below.
 function createSurroundings() {
   const surroundings = new THREE.Scene()
   const {positionGeometry, normalize, atan, sin, mix, smoothstep, dot, vec3} = THREE.TSL
@@ -92,7 +92,12 @@ for (const [species, limbStyle, createShell] of [
   })],
   ['weevil', {shelled: false, legColor: 0x17151a, markingColor: 0x2a1512}, () => createBeetleShell(THREE, weevilModel, 'Long-armed weevil', necks.weevil, {roughness: 1})],
   ['goliath', {shelled: false, legColor: 0x131216, markingColor: 0x2c1013}, () => createBeetleShell(THREE, goliathModel, 'Goliath beetle', necks.goliath, {roughness: 1})],
-  ['titan', {shelled: false, legColor: 0x14161c, markingColor: 0x1b1a20}, () => createBeetleShell(THREE, titanModel, 'Titan beetle', necks.titan, {roughness: 1})]
+  ['titan', {shelled: false, legColor: 0x14161c, markingColor: 0x1b1a20}, () => createBeetleShell(THREE, titanModel, 'Titan beetle', necks.titan, {roughness: 1})],
+  ['chafer', {shelled: false, legColor: 0x1b1313, markingColor: 0x2a1a15}, () => createBeetleShell(THREE, chaferModel, "Macleay's long-armed chafer", necks.chafer, {roughness: 1})],
+  ['atlas', {shelled: false, legColor: 0x121317, markingColor: 0x15161b}, () => createBeetleShell(THREE, atlasModel, 'Atlas beetle', necks.atlas, {
+    roughness: 1.4, metalness: .3, clearcoat: .3, clearcoatRoughness: .2, envMapIntensity: .6
+  })],
+  ['heliocopris', {shelled: false, legColor: 0x191a1d, markingColor: 0x2a2119}, () => createBeetleShell(THREE, heliocoprisModel, 'Heliocopris beetle', necks.heliocopris, {roughness: 1})]
 ]) {
   const stag = createStag(THREE, limbStyle)
   const shell = createShell ? createShell() : stag.shell
@@ -592,7 +597,8 @@ function frame(now) {
 }
 // The renderer has to find a graphics device before it can draw.
 renderer.init().then(() => {
-  models.golden.shell.material.envMap = models.christmas.shell.material.envMap = models.chilean.shell.material.envMap = createSurroundings()
+  const surroundings = createSurroundings()
+  for (const species of ['golden', 'christmas', 'chilean', 'atlas']) models[species].shell.material.envMap = surroundings
   requestAnimationFrame(frame)
 }).catch(error => {
   console.error(error)

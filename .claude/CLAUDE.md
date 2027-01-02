@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-World Beetle Arena is a browser game in plain JavaScript: two beetles of different species (unicorn, stag, golden, Hercules, Christmas, Cyclommatus, antler horn, Chilean stag, long-armed weevil, Goliath or titan) try to push each other out of a ring on tree bark. Three.js r188 (its WebGPU build, packed as a classic script; `README.md` has the command) and PeerJS are bundled in `vendor/`. There is no package.json, build step or linter.
+World Beetle Arena is a browser game in plain JavaScript: two beetles of different species (unicorn, stag, golden, Hercules, Christmas, Cyclommatus, antler horn, Chilean stag, long-armed weevil, Goliath, titan, long-armed chafer, Atlas or Heliocopris) try to push each other out of a ring on tree bark. Three.js r188 (its WebGPU build, packed as a classic script; `README.md` has the command) and PeerJS are bundled in `vendor/`. There is no package.json, build step or linter.
 
 ## Commands
 
@@ -21,10 +21,10 @@ node test-tuning.cjs # the tuning panel lists every number
 node test-duel.cjs   # contacts, moves and whole simulated fights, over 10 minutes in one process
 ```
 
-The tests cover all 110 ordered pairs of species. `test-duel.cjs` takes two optional arguments. The first is `moves` for only the move checks, or a player style for only its whole fights: `idle`, `push`, `charge`, `dash`, `lift`, `sidestep` or `mixed`. The second is the player's species, for example `node test-duel.cjs mixed stag`. The fights are seeded and independent, so run the full suite in parallel, about 100 s on 10 cores:
+The tests cover all 182 ordered pairs of species. `test-duel.cjs` takes two optional arguments. The first is `moves` for only the move checks, or a player style for only its whole fights: `idle`, `push`, `charge`, `dash`, `lift`, `sidestep` or `mixed`. The second is the player's species, for example `node test-duel.cjs mixed stag`. The fights are seeded and independent, so run the full suite in parallel, about 100 s on 10 cores:
 
 ```bash
-for part in moves idle push charge dash lift sidestep mixed; do for own in unicorn stag golden christmas hercules cyclommatus antler chilean weevil goliath titan; do echo $part $own; done; done | xargs -P 8 -L 1 node test-duel.cjs
+for part in moves idle push charge dash lift sidestep mixed; do for own in unicorn stag golden christmas hercules cyclommatus antler chilean weevil goliath titan chafer atlas heliocopris; do echo $part $own; done; done | xargs -P 8 -L 1 node test-duel.cjs
 ```
 
 `test-sync.cjs` takes a part of the pairs, such as `1/3`.
@@ -42,6 +42,8 @@ for part in moves idle push charge dash lift sidestep mixed; do for own in unico
 **Online play is host-run.** The room creator's browser runs the duel, and the guest sends controls and draws snapshots about 50 ms late. `sync.js` packs and unpacks the messages and `online.js` manages the PeerJS connection. In `fight.js`, `mode` is `solo`, `host` or `guest`, and `me` is the local player's fighter index. New fighter state that the guest must see has to be added to the packed fields in `sync.js`.
 
 **Adding a species.** It needs a legless shell in `assets/<name>-model.js` (right, height, backward; about 2 units long), and an entry in each of `necks` (neck.js: seams, hinges, antennae), `stances` (gait.js), `contactShapes` (contact.js), `duelRules.lift.pose` plus `scoops` or `grabs` (duel.js), the model list in `fight.js`, and both menus and the scripts in `index.html`. The tests pick it up from `necks`. The antennae are only drawn: `poseFeelers` in neck.js moves them, and they are neither simulated nor sent online.
+
+**Source models.** When a `.glb` file is used to build a 3D model, move it into the project as `assets/glb/<name>.glb`, with the species' name from `necks`, so it can be used again. The game does not load these files. GitHub rejects files over 100 MB, so list any larger one in `.gitignore`.
 
 ## Keep in step
 

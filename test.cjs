@@ -120,7 +120,10 @@ for (const [species, antenna, ...onHead] of [
   ['chilean', [.42, .05, -.86], [.16, .16, -.38], [.1, -.05, -.56]],
   ['weevil', [.14, .05, -.84], [0, .03, -.79], [0, -.07, -1.1]],
   ['goliath', [.28, -.12, -.72], [.13, -.15, -.76], [.14, -.17, -1.05]],
-  ['titan', [.6, 0, -.69], [.08, 0, -.62], [0, -.05, -.74]]
+  ['titan', [.6, 0, -.69], [.08, 0, -.62], [0, -.05, -.74]],
+  ['chafer', [.2, .07, -1.02], [0, .05, -.92], [0, -.24, -.81]],
+  ['atlas', [.24, -.13, -.72], [0, 0, -.8], [0, .6, -1.25]],
+  ['heliocopris', [.3, -.31, -.75], [0, -.19, -1], [.31, .18, -.91]]
 ]) {
   assert.deepEqual(outerPart(necks[species], ...antenna), {share: 1, part: 'feeler'})
   assert.equal(neckWeights(necks[species], ...antenna)[3], 1)
@@ -133,3 +136,8 @@ assert.deepEqual(outerPart(necks.titan, .08, -.14, -.86), {share: 1, part: 'jaw'
 assert.deepEqual(neckWeights(necks.goliath, 0, .2, -.7), [0, 1, 0, 0])
 // The horn of the pronotum hangs over the head without following it.
 assert.deepEqual(neckWeights(necks.hercules, 0, .8, -1.2), [0, 1, 0, 0])
+// So do the Atlas beetle's pair of horns, the three of the Heliocopris beetle, and the front corners of the chafer's pronotum beside its head.
+assert.deepEqual(neckWeights(necks.atlas, .35, .46, -1.2), [0, 1, 0, 0])
+assert.deepEqual(neckWeights(necks.heliocopris, .46, .03, -.6), [0, 1, 0, 0])
+assert.deepEqual(neckWeights(necks.heliocopris, 0, .6, -.53), [0, 1, 0, 0])
+assert.deepEqual(neckWeights(necks.chafer, .25, .03, -.84), [0, 1, 0, 0])

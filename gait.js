@@ -52,7 +52,8 @@ const unicornMarkers = {
 }
 
 // How each species stands. `wide` uses the legs of the unicorn beetle instead of the stag beetle's.
-// `long` lists for a pair of legs how many times longer they are and how much higher their knees point. Their feet stay where they are, so the legs arch.
+// `long` lists for a pair of legs how many times longer they are and how much higher their knees point. Their feet stay where they are, so the legs arch,
+// unless two more numbers place the feet that much farther outward and forward.
 // `shift` moves a pair of legs outward, up and back to where they meet the shell. Up moves only the hip and knee, as the feet stay on the ground.
 const stances = {
   stag: {wide: false},
@@ -65,7 +66,10 @@ const stances = {
   chilean: {wide: true, shift: {Front: [.05,.08,.14], Middle: [.05,.08,.02], Rear: [.03,.08,-.07]}},
   weevil: {wide: true, shift: {Front: [.08,.03,.08], Middle: [.05,.01,-.03], Rear: [.05,0,-.04]}, long: {Front: [1.45, .45]}},
   goliath: {wide: true, shift: {Front: [.08,.1,-.02], Middle: [.05,.06,-.02], Rear: [.04,.08,.04]}},
-  titan: {wide: true, shift: {Front: [.05,0,.06], Middle: [.06,.01,-.13], Rear: [.03,0,-.09]}}
+  titan: {wide: true, shift: {Front: [.05,0,.06], Middle: [.06,.01,-.13], Rear: [.03,0,-.09]}},
+  chafer: {wide: true, shift: {Front: [.1,-.03,-.2], Middle: [.1,.03,-.2], Rear: [.1,.02,-.1]}, long: {Front: [1.6, .25, .3, .35]}},
+  atlas: {wide: true, shift: {Front: [.05,.05,0], Middle: [.05,.03,-.1], Rear: [.04,.03,0]}},
+  heliocopris: {wide: true, shift: {Front: [.1,.03,0], Middle: [.1,.03,-.12], Rear: [.1,.03,-.08]}}
 }
 
 // Markers are in Blender space. Mirror X, then convert Z-up to Y-up.
@@ -78,10 +82,11 @@ function legReference(side, row, {wide, shift, long}) {
  const bend = point(markers.Knee, raised)
  const ankle = point(markers.Ankle)
  const rest = point(markers.Rest)
- const [length, arch] = long?.[name] || [1, 0]
+ const claw = point(markers.Claw).sub(rest)
+ const [length, arch, outside = 0, ahead = 0] = long?.[name] || [1, 0]
+ for (const p of [ankle, rest]) p.add(new V(side*outside, 0, -ahead))
  bend.y += arch
  const toe = ankle.clone().sub(rest)
- const claw = point(markers.Claw).sub(rest)
  return {
   hip: base, rest, toe, claw,
   axis: ankle.clone().sub(base).normalize(),

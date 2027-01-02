@@ -17,6 +17,7 @@ const smoothRamp = (value, from, to) => {
 
 // Shell coordinates are right, height, backward. Each seam lists [height, position, half width] from belly to back.
 // The shell bends only inside a seam, so the hard plates on either side keep their shape.
+// `overhang` tells which points above or beside the head belong to the prothorax.
 // `feelerHinge` is the root of the right antenna and `feeler` the share of a point it carries. The left one mirrors it.
 // `sway` is how far the antennae swing by themselves, in radians: forward and back, up and down, and tipping.
 const necks = {
@@ -174,6 +175,49 @@ const necks = {
     sway: [.2, .1, .06],
     probes: [[0,-.18,-.85],[.1,-.16,-.85],[-.1,-.16,-.85]]
   },
+  chafer: {
+    thoraxPivot: [0, .1, -.32],
+    headPivot: [0, .02, -.76],
+    // The furry flanks of the prothorax reach back below the wing cases.
+    thoraxSeam: () => [[-.27,-.265,.012],[-.1,-.28,.012],[.05,-.28,.01],[.15,-.285,.01],[.2,-.3,.01],[.25,-.35,.012],[.3,-.395,.012],[.45,-.405,.01]],
+    headSeam: () => [[-.27,-.74,.015],[-.1,-.76,.015],[-.05,-.8,.015],[0,-.85,.012],[.07,-.88,.01],[.12,-.9,.01]],
+    // The front corners of the pronotum reach forward beside the head.
+    overhang: (y, z, x) => x > .2 && z > -.89,
+    antenna: () => false,
+    feelerHinge: [.12, .01, -.92],
+    feeler: (x, y, z) => smoothRamp(x, .125, .15) * smoothRamp(-z, .915, .935),
+    sway: [.26, .14, .16],
+    probes: [[0,-.24,-.81],[.1,-.08,-.94],[-.1,-.08,-.94]]
+  },
+  atlas: {
+    thoraxPivot: [0, .08, -.2],
+    headPivot: [0, -.05, -.62],
+    thoraxSeam: () => [[-.25,-.2,.015],[.05,-.195,.015],[.15,-.195,.012],[.3,-.195,.01]],
+    headSeam: x => {
+      const side = .05 * smoothRamp(x, .1, .2)
+      return [[-.25,-.6-side,.015],[-.12,-.61-side,.015],[-.05,-.66-side/2,.015],[0,-.7,.015],[.05,-.725,.01],[.08,-.735,.01]]
+    },
+    // The two long horns of the pronotum stand beside the head and its horn.
+    overhang: (y, z, x) => x > .28 || x > .2 && y > .02,
+    antenna: () => false,
+    feelerHinge: [.19, -.12, -.72],
+    feeler: (x, y, z) => smoothRamp(x, .205, .225) * smoothRamp(-z, .655, .67) * smoothRamp(-y, -.02, 0),
+    sway: [.24, .16, 0],
+    probes: [[0,-.22,-.84],[0,-.02,-1.05],[.15,-.2,-.82],[-.15,-.2,-.82]]
+  },
+  heliocopris: {
+    thoraxPivot: [0, .1, -.13],
+    headPivot: [0, -.05, -.53],
+    thoraxSeam: () => [[-.3,-.13,.012],[-.15,-.15,.012],[0,-.175,.012],[.1,-.145,.01],[.15,-.125,.01],[.3,-.105,.01],[.45,-.083,.01]],
+    headSeam: () => [[-.3,-.5,.015],[-.1,-.515,.015],[0,-.53,.015],[.06,-.545,.012]],
+    // The pronotum has a horn on each side of the head, and its middle horn rises above the head.
+    overhang: (y, z, x) => x > .38 || y > .08 && z > -.7,
+    antenna: () => false,
+    feelerHinge: [.15, -.24, -.71],
+    feeler: (x, y, z) => smoothRamp(x, .155, .18) * smoothRamp(-y, .2, .23) * smoothRamp(z, -.83, -.81),
+    sway: [.2, .1, 0],
+    probes: [[0,-.2,-1.02],[.15,-.24,-.9],[-.15,-.24,-.9]]
+  },
   stag: {
     thoraxPivot: [0, .06, .02],
     headPivot: [0, .06, -.28],
@@ -227,7 +271,7 @@ function neckWeights(neck, x, y, z) {
     return t * t * (3 - 2 * t)
   }
   const front = ahead(neck.thoraxSeam(Math.abs(x)))
-  const head = neck.overhang(y, z) ? 0 : neck.antenna(Math.abs(x), y, z) ? 1 : ahead(neck.headSeam(Math.abs(x)))
+  const head = neck.overhang(y, z, Math.abs(x)) ? 0 : neck.antenna(Math.abs(x), y, z) ? 1 : ahead(neck.headSeam(Math.abs(x)))
   const carried = Math.min(front, head)
   const share = carried * outerPart(neck, x, y, z).share
   return [1 - front, front - carried, carried - share, share]
