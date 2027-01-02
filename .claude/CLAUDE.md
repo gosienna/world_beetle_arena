@@ -43,7 +43,7 @@ for part in moves idle push charge dash lift sidestep mixed; do for own in unico
 
 **Adding a species.** It needs a legless shell in `assets/<name>-model.js` (right, height, backward; about 2 units long), and an entry in each of `necks` (neck.js: seams, hinges, antennae), `stances` (gait.js), `contactShapes` (contact.js), `duelRules.lift.pose` plus `scoops` or `grabs` (duel.js), the model list in `fight.js`, and both menus and the scripts in `index.html`. The tests pick it up from `necks`. The antennae are only drawn: `poseFeelers` in neck.js moves them, and they are neither simulated nor sent online.
 
-**Source models.** When a `.glb` file is used to build a 3D model, move it into the project as `assets/glb/<name>.glb`, with the species' name from `necks`, so it can be used again. The game does not load these files. GitHub rejects files over 100 MB, so list any larger one in `.gitignore`.
+**Source models.** When a `.glb` file is used to build a 3D model, move it into the project as `assets/glb/<name>.glb`, with the species' name from `necks`, so it can be used again. The game does not load these files. `.gitignore` leaves the folder out because they are large, so they are only on this computer: do not delete them or force-add them.
 
 ## Keep in step
 
